@@ -17,9 +17,10 @@
 
     <!-- Icons css -->
     <link href="{{ asset('assets/css/icons.min.css') }}" rel="stylesheet" type="text/css">
-
+    <link rel="stylesheet" href="{{ asset('style.css') }}">
     <!-- Theme Config Js -->
     <script src="{{ asset('assets/js/config.js') }}"></script>
+    
 </head>
 
 <body>

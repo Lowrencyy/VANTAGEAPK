@@ -37,7 +37,7 @@ class ProjectTaskController extends Controller
 
         Task::create($data);
 
-        // NEW: RECALC PROGRESS
+        // Recalculate project progress (will still be 0, but safe for future rules)
         $this->taskService->recalcProjectProgress($project);
 
         return redirect()
@@ -54,7 +54,6 @@ class ProjectTaskController extends Controller
 
         $task->delete();
 
-        // NEW: RECALC PROGRESS
         if ($project) {
             $this->taskService->recalcProjectProgress($project);
         }
@@ -64,24 +63,38 @@ class ProjectTaskController extends Controller
 
     /**
      * Update task status (dropdown sa UI).
+     *
+     * Admin / PM can:
+     *  - move pending -> in_progress
+     *  - in_progress -> in_review / completed
+     *  - in_review -> in_progress (reopen) or completed
      */
     public function updateStatus(Request $request, Task $task)
     {
         $data = $request->validate([
-            'status' => ['required', 'in:pending,in_progress,completed'],
+            'status' => ['required', 'in:pending,in_progress,in_review,completed'],
         ]);
 
-        $task->status = $data['status'];
+        $newStatus = $data['status'];
 
-        // OPTIONAL: auto-progress set 100%
-        if ($task->status === 'completed') {
+        $task->status = $newStatus;
+
+        // Optional smart rules for progress:
+        if ($newStatus === 'completed') {
+            // if admin marks completed, force 100%
             $task->progress = 100;
+        } elseif ($newStatus === 'pending') {
+            // if they revert fully, reset progress
+            $task->progress = 0;
         }
+        // if in_progress or in_review → leave progress as-is
 
         $task->save();
 
-        // NEW: RECALC PROGRESS
-        $this->taskService->recalcProjectProgress($task->project);
+        // Recalc project progress (only 'completed' tasks are counted)
+        if ($task->project) {
+            $this->taskService->recalcProjectProgress($task->project);
+        }
 
         return back()->with('success', 'Task status updated.');
     }

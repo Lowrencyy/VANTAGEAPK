@@ -39,3 +39,363 @@
       animation: taskComplete 0.45s ease-out;
   }
 
+
+/* === ENHANCED TODAY OVERVIEW ANALOG CLOCK STYLE FROM CREATED ADMIN === */
+
+.today-analog-clock {
+  width: 140px;
+  height: 140px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+}
+
+.today-analog-clock::before {
+  content: '';
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(168, 85, 247, 0.05) 100%);
+  border-radius: 50%;
+  filter: blur(20px);
+  z-index: -1;
+  animation: pulse 3s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 0.5; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+.today-analog-clock .clock-face {
+  width: 130px;
+  height: 130px;
+  background: linear-gradient(145deg, #f8fafc, #e2e8f0);
+  border-radius: 50%;
+  box-shadow:
+    12px 12px 24px rgba(148, 163, 184, 0.4),
+    -12px -12px 24px rgba(255, 255, 255, 0.9),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: all 0.3s ease;
+}
+
+.today-analog-clock .clock-face:hover {
+  box-shadow:
+    16px 16px 32px rgba(148, 163, 184, 0.5),
+    -16px -16px 32px rgba(255, 255, 255, 1),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+.today-analog-clock .clock-face::before {
+  content: "";
+  position: absolute;
+  width: 88%;
+  height: 88%;
+  background: linear-gradient(145deg, #e2e8f0, #f1f5f9);
+  border-radius: 50%;
+  box-shadow:
+    inset 8px 8px 16px rgba(148, 163, 184, 0.3),
+    inset -8px -8px 16px rgba(255, 255, 255, 0.8);
+}
+
+/* markers */
+.today-analog-clock .marker {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+.today-analog-clock .marker-dot {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #cbd5e1, #94a3b8);
+  box-shadow:
+    inset 1px 1px 2px rgba(148, 163, 184, 0.5),
+    inset -1px -1px 2px rgba(255, 255, 255, 0.5),
+    0 2px 4px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s ease;
+}
+
+.today-analog-clock .marker-1 { transform: rotate(30deg); }
+.today-analog-clock .marker-2 { transform: rotate(60deg); }
+.today-analog-clock .marker-3 { transform: rotate(90deg); }
+.today-analog-clock .marker-4 { transform: rotate(120deg); }
+.today-analog-clock .marker-5 { transform: rotate(150deg); }
+.today-analog-clock .marker-6 { transform: rotate(180deg); }
+.today-analog-clock .marker-7 { transform: rotate(210deg); }
+.today-analog-clock .marker-8 { transform: rotate(240deg); }
+.today-analog-clock .marker-9 { transform: rotate(270deg); }
+.today-analog-clock .marker-10 { transform: rotate(300deg); }
+.today-analog-clock .marker-11 { transform: rotate(330deg); }
+.today-analog-clock .marker-12 { transform: rotate(360deg); }
+
+.today-analog-clock .marker-3 .marker-dot,
+.today-analog-clock .marker-6 .marker-dot,
+.today-analog-clock .marker-9 .marker-dot,
+.today-analog-clock .marker-12 .marker-dot {
+  width: 6px;
+  height: 6px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  box-shadow:
+    inset 1px 1px 2px rgba(99, 102, 241, 0.5),
+    inset -1px -1px 2px rgba(139, 92, 246, 0.3),
+    0 2px 4px rgba(99, 102, 241, 0.3);
+}
+
+/* numbers */
+.today-analog-clock .number {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: linear-gradient(135deg, #475569, #64748b);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow:
+    1px 1px 1px rgba(255, 255, 255, 0.5),
+    -1px -1px 1px rgba(148, 163, 184, 0.3);
+  z-index: 2;
+}
+
+.today-analog-clock .number-1  { transform: rotate(30deg); }
+.today-analog-clock .number-2  { transform: rotate(60deg); }
+.today-analog-clock .number-3  { transform: rotate(90deg); }
+.today-analog-clock .number-4  { transform: rotate(120deg); }
+.today-analog-clock .number-5  { transform: rotate(150deg); }
+.today-analog-clock .number-6  { transform: rotate(180deg); }
+.today-analog-clock .number-7  { transform: rotate(210deg); }
+.today-analog-clock .number-8  { transform: rotate(240deg); }
+.today-analog-clock .number-9  { transform: rotate(270deg); }
+.today-analog-clock .number-10 { transform: rotate(300deg); }
+.today-analog-clock .number-11 { transform: rotate(330deg); }
+.today-analog-clock .number-12 { transform: rotate(360deg); }
+
+.today-analog-clock .number-1-text  { display:inline-block; transform: translateY(24px) rotate(-30deg); }
+.today-analog-clock .number-2-text  { display:inline-block; transform: translateY(24px) rotate(-60deg); }
+.today-analog-clock .number-3-text  { display:inline-block; transform: translateY(24px) rotate(-90deg); }
+.today-analog-clock .number-4-text  { display:inline-block; transform: translateY(24px) rotate(-120deg); }
+.today-analog-clock .number-5-text  { display:inline-block; transform: translateY(24px) rotate(-150deg); }
+.today-analog-clock .number-6-text  { display:inline-block; transform: translateY(24px) rotate(-180deg); }
+.today-analog-clock .number-7-text  { display:inline-block; transform: translateY(24px) rotate(-210deg); }
+.today-analog-clock .number-8-text  { display:inline-block; transform: translateY(24px) rotate(-240deg); }
+.today-analog-clock .number-9-text  { display:inline-block; transform: translateY(24px) rotate(-270deg); }
+.today-analog-clock .number-10-text { display:inline-block; transform: translateY(24px) rotate(-300deg); }
+.today-analog-clock .number-11-text { display:inline-block; transform: translateY(24px) rotate(-330deg); }
+.today-analog-clock .number-12-text { display:inline-block; transform: translateY(24px) rotate(-360deg); }
+
+/* hands */
+.today-analog-clock .hand {
+  position: absolute;
+  bottom: 50%;
+  left: 50%;
+  transform-origin: bottom center;
+  border-radius: 10px 10px 0 0;
+  box-shadow: 
+    2px 2px 6px rgba(0, 0, 0, 0.2),
+    0 0 8px rgba(99, 102, 241, 0.3);
+  transition: all 0.05s ease-out;
+}
+
+.today-analog-clock .hour-hand {
+  width: 6px;
+  height: 38px;
+  background: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%);
+  transform: translateX(-50%) rotate(105.5deg);
+  animation: clock-rotate-hours 43200s linear infinite;
+  z-index: 5;
+  box-shadow: 
+    2px 2px 6px rgba(0, 0, 0, 0.2),
+    0 0 10px rgba(99, 102, 241, 0.4),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.3);
+}
+
+.today-analog-clock .minute-hand {
+  width: 4px;
+  height: 55px;
+  background: linear-gradient(180deg, #8b5cf6 0%, #7c3aed 100%);
+  transform: translateX(-50%) rotate(186deg);
+  animation: clock-rotate-minutes 3600s linear infinite;
+  z-index: 6;
+  box-shadow: 
+    2px 2px 6px rgba(0, 0, 0, 0.2),
+    0 0 10px rgba(139, 92, 246, 0.4),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.3);
+}
+
+.today-analog-clock .second-hand {
+  width: 2px;
+  height: 64px;
+  background: linear-gradient(180deg, #ef4444 0%, #dc2626 100%);
+  transform: translateX(-50%) rotate(0deg);
+  animation: clock-rotate-seconds 60s steps(60, end) infinite;
+  z-index: 7;
+  box-shadow: 
+    1px 1px 4px rgba(0, 0, 0, 0.2),
+    0 0 8px rgba(239, 68, 68, 0.5);
+}
+
+.today-analog-clock .center-pin {
+  width: 16px;
+  height: 16px;
+  background: linear-gradient(145deg, #f8fafc, #e2e8f0);
+  border-radius: 50%;
+  position: absolute;
+  z-index: 10;
+  box-shadow:
+    inset 4px 4px 8px rgba(148, 163, 184, 0.4),
+    inset -4px -4px 8px rgba(255, 255, 255, 0.9),
+    0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.today-analog-clock .center-pin::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 6px;
+  height: 6px;
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  border-radius: 50%;
+  box-shadow: 
+    0 0 8px rgba(99, 102, 241, 0.5),
+    0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* animations */
+@keyframes clock-rotate-seconds {
+  from { transform: translateX(-50%) rotate(0deg); }
+  to   { transform: translateX(-50%) rotate(360deg); }
+}
+
+@keyframes clock-rotate-minutes {
+  from { transform: translateX(-50%) rotate(186deg); }
+  to   { transform: translateX(-50%) rotate(546deg); }
+}
+
+@keyframes clock-rotate-hours {
+  from { transform: translateX(-50%) rotate(105.5deg); }
+  to   { transform: translateX(-50%) rotate(465.5deg); }
+}
+
+/* Enhanced digital time styling */
+#employee-clock-time {
+  background: linear-gradient(135deg, #1e293b, #334155);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+  font-weight: 900;
+  letter-spacing: -1px;
+}
+
+/* Enhanced button styling */
+#employee-signin-btn {
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+}
+
+#employee-signin-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  transition: left 0.5s ease;
+}
+
+#employee-signin-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
+}
+
+#employee-signin-btn:hover::before {
+  left: 100%;
+}
+
+#employee-signin-btn:active {
+  transform: translateY(0);
+}
+
+/* Enhanced status cards */
+.border.border-gray-200.dark\\:border-gray-700.rounded-lg {
+  transition: all 0.3s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.border.border-gray-200.dark\\:border-gray-700.rounded-lg::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.05), rgba(139, 92, 246, 0.05));
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.border.border-gray-200.dark\\:border-gray-700.rounded-lg:hover {
+  border-color: rgba(99, 102, 241, 0.3);
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.1);
+}
+
+.border.border-gray-200.dark\\:border-gray-700.rounded-lg:hover::before {
+  opacity: 1;
+}
+
+/* Enhanced timezone badge */
+.text-\\[11px\\].px-2.py-1.rounded-full {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1));
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  backdrop-filter: blur(10px);
+  transition: all 0.3s ease;
+}
+
+.text-\\[11px\\].px-2.py-1.rounded-full:hover {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(139, 92, 246, 0.15));
+  border-color: rgba(99, 102, 241, 0.3);
+  box-shadow: 0 2px 8px rgba(99, 102, 241, 0.2);
+}
+
+/* Enhanced legend dots */
+.w-2.h-2.rounded-full.bg-emerald-500,
+.w-2.h-2.rounded-full.bg-red-500 {
+  box-shadow: 0 0 8px currentColor;
+  animation: dotPulse 2s ease-in-out infinite;
+}
+
+@keyframes dotPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(0.9); }
+}
+
+/* Card title enhancement */
+.card-title {
+  background: linear-gradient(135deg, #1e293b, #475569);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-weight: 700;
+}
+
+   

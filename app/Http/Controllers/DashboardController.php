@@ -32,7 +32,7 @@ class DashboardController extends Controller
 
             case User::ROLE_NORMAL_EMPLOYEE:
             default:
-                return view('dashboards.employee', compact('user'));
+                return view('dashboards.employee.employee', compact('user'));
         }
     }
 }

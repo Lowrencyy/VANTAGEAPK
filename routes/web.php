@@ -93,6 +93,14 @@ Route::middleware(['auth', 'role:NORMAL_EMPLOYEE'])
 
         Route::post('task-items/{item}/toggle', [EmployeeTaskItemController::class, 'toggle'])
             ->name('task-items.toggle');
+
+            // employe task accept and task finished 
+
+                Route::post('tasks/{task}/accept', [EmployeeTaskController::class, 'accept'])
+            ->name('tasks.accept');
+
+        Route::post('tasks/{task}/finish', [EmployeeTaskController::class, 'finish'])
+            ->name('tasks.finish');
     });
 
 

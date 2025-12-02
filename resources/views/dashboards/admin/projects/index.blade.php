@@ -327,10 +327,11 @@
                                 Status
                             </label>
                             <select name="status" id="project-status" class="form-select mt-1">
-                                <option value="planning">Planning</option>
-                                <option value="ongoing">Ongoing</option>
-                                <option value="paused">Paused</option>
-                                <option value="completed">Completed</option>
+                               <option value="pending"     @selected($task->status === 'pending')>Pending</option>
+<option value="in_progress" @selected($task->status === 'in_progress')>In Progress</option>
+<option value="in_review"   @selected($task->status === 'in_review')>In Review</option>
+<option value="completed"   @selected($task->status === 'completed')>Completed</option>
+
                             </select>
                         </div>
 
