@@ -38,7 +38,6 @@ class ProjectController extends Controller
             ->orderBy('name')
             ->get();
 
-        // NOTE: folder name fixed to "dashboards"
         return view('dashboards.admin.projects.create', compact('projectManagers'));
     }
 
