@@ -45,9 +45,10 @@ class Project extends Model
     /**
      * Project Manager relationship.
      */
+
+
     public function manager()
     {
-        // user with role PROJECT_MANAGER / ADMIN / EXECUTIVES
         return $this->belongsTo(User::class, 'project_manager_id');
     }
 
@@ -94,4 +95,12 @@ class Project extends Model
     {
         return ! empty($this->fullpayment_receipt_path);
     }
+
+   public function tasks()
+{
+    return $this->hasMany(Task::class);
+}
+
+
+
 }

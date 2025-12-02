@@ -32,6 +32,25 @@ class ProjectController extends Controller
     /**
      * Show create form – optional (mostly gumagamit ka ng modal sa index).
      */
+
+   public function show(Project $project)
+{
+    // Load tasks + assigned user
+    $project->load(['manager', 'tasks.assignedTo']);
+
+    // Sino pwedeng ma-assign? adjust roles as you like
+    $assignableUsers = User::whereIn('role', [
+            'NORMAL_EMPLOYEE',
+            'PROJECT_MANAGER',
+            'ADMIN',
+            'EXECUTIVES',
+        ])
+        ->orderBy('name')
+        ->get();
+
+    return view('dashboards.admin.projects.show', compact('project', 'assignableUsers'));
+}
+
     public function create()
     {
         $projectManagers = User::whereIn('role', ['PROJECT_MANAGER', 'ADMIN', 'EXECUTIVES'])

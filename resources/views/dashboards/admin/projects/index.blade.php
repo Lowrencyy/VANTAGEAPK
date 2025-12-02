@@ -203,62 +203,49 @@
                                 </td>
 
                                 <!-- Actions -->
-                                <td class="py-2 align-top text-center">
-                                    <div class="flex items-center justify-center gap-2">
+                               <td class="py-2 align-top text-center">
+    <div class="flex items-center justify-center gap-2">
 
-                                        <!-- View -->
-                                        <button type="button"
-                                                class="inline-flex items-center justify-center h-7 w-7 rounded-full bg-slate-100 text-slate-700 text-sm"
-                                                title="View"
-                                                data-modal-open="project-view-modal"
-                                                data-view-name="{{ $project->name }}"
-                                                data-view-code="{{ $project->code }}"
-                                                data-view-description="{{ $project->description }}"
-                                                data-view-manager="{{ $project->manager?->name ?? 'Unassigned' }}"
-                                                data-view-status="{{ $project->status }}"
-                                                data-view-price="{{ $project->total_price }}"
-                                                data-view-paid="{{ $project->client_paid }}"
-                                                data-view-remaining="{{ $project->remaining_balance }}"
-                                                data-view-start="{{ $project->start_date }}"
-                                                data-view-deadline="{{ $project->deadline }}"
-                                                data-view-created="{{ optional($project->created_at)->format('Y-m-d H:i') }}"
-                                                data-view-downpayment-url="{{ $project->downpayment_receipt_path ? Storage::disk('public')->url($project->downpayment_receipt_path) : '' }}"
-                                                data-view-fullpayment-url="{{ $project->fullpayment_receipt_path ? Storage::disk('public')->url($project->fullpayment_receipt_path) : '' }}">
-                                            <i class="mgc_eye_line"></i>
-                                        </button>
+        <!-- View (go to project + tasks page) -->
+        <a href="{{ route('admin.projects.show', $project) }}"
+           class="inline-flex items-center justify-center h-7 w-7 rounded-full bg-slate-100 text-slate-700 text-sm"
+           title="View project & tasks">
+            <i class="mgc_eye_line"></i>
+        </a>
 
-                                        <!-- Edit -->
-                                        <button type="button"
-                                                class="inline-flex items-center justify-center h-7 w-7 rounded-full bg-primary/10 text-primary text-sm"
-                                                title="Edit"
-                                                data-modal-open="project-modal"
-                                                data-mode="edit"
-                                                data-id="{{ $project->id }}"
-                                                data-name="{{ $project->name }}"
-                                                data-code="{{ $project->code }}"
-                                                data-manager-id="{{ $project->project_manager_id }}"
-                                                data-status="{{ $project->status }}"
-                                                data-price="{{ $project->total_price }}"
-                                                data-paid="{{ $project->client_paid }}"
-                                                data-expenses="{{ $project->total_expenses }}"
-                                                data-start="{{ $project->start_date }}"
-                                                data-deadline="{{ $project->deadline }}"
-                                                data-description="{{ $project->description }}"
-                                                data-update-url="{{ route('admin.projects.update', $project) }}">
-                                            <i class="mgc_edit_2_line"></i>
-                                        </button>
+        <!-- Edit -->
+        <button type="button"
+                class="inline-flex items-center justify-center h-7 w-7 rounded-full bg-primary/10 text-primary text-sm"
+                title="Edit"
+                data-modal-open="project-modal"
+                data-mode="edit"
+                data-id="{{ $project->id }}"
+                data-name="{{ $project->name }}"
+                data-code="{{ $project->code }}"
+                data-manager-id="{{ $project->project_manager_id }}"
+                data-status="{{ $project->status }}"
+                data-price="{{ $project->total_price }}"
+                data-paid="{{ $project->client_paid }}"
+                data-expenses="{{ $project->total_expenses }}"
+                data-start="{{ $project->start_date }}"
+                data-deadline="{{ $project->deadline }}"
+                data-description="{{ $project->description }}"
+                data-update-url="{{ route('admin.projects.update', $project) }}">
+            <i class="mgc_edit_2_line"></i>
+        </button>
 
-                                        <!-- Delete -->
-                                        <button type="button"
-                                                class="inline-flex items-center justify-center h-7 w-7 rounded-full bg-danger/10 text-danger text-sm"
-                                                title="Delete"
-                                                data-modal-open="project-delete-modal"
-                                                data-delete-url="{{ route('admin.projects.destroy', $project) }}"
-                                                data-delete-label="{{ $project->name }}">
-                                            <i class="mgc_delete_2_line"></i>
-                                        </button>
-                                    </div>
-                                </td>
+        <!-- Delete -->
+        <button type="button"
+                class="inline-flex items-center justify-center h-7 w-7 rounded-full bg-danger/10 text-danger text-sm"
+                title="Delete"
+                data-modal-open="project-delete-modal"
+                data-delete-url="{{ route('admin.projects.destroy', $project) }}"
+                data-delete-label="{{ $project->name }}">
+            <i class="mgc_delete_2_line"></i>
+        </button>
+    </div>
+</td>
+
                             </tr>
                         @empty
                             <tr>

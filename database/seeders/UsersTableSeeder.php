@@ -14,7 +14,7 @@ class UsersTableSeeder extends Seeder
             [
                 'name' => 'CEO User',
                 'email' => 'ceo@telcovantage.com',
-                'password' => Hash::make('password@123'),
+                'password' => Hash::make('admin@123!'),
                 'role' => 'executive',
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -22,7 +22,7 @@ class UsersTableSeeder extends Seeder
             [
                 'name' => 'Admin User',
                 'email' => 'admin@telcovantage.com',
-                'password' => Hash::make('password@123'),
+                'password' => Hash::make('admin@123!'),
                 'role' => 'admin',
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -30,7 +30,7 @@ class UsersTableSeeder extends Seeder
             [
                 'name' => 'Project Manager',
                 'email' => 'pm@telcovantage.com',
-                'password' => Hash::make('password@123'),
+                'password' => Hash::make('admin@123!'),
                 'role' => 'project_manager',
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -38,7 +38,7 @@ class UsersTableSeeder extends Seeder
             [
                 'name' => 'HR User',
                 'email' => 'hr@telcovantage.com',
-                'password' => Hash::make('password@123'),
+                'password' => Hash::make('admin@123!'),
                 'role' => 'hr',
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -46,7 +46,7 @@ class UsersTableSeeder extends Seeder
             [
                 'name' => 'Accounting User',
                 'email' => 'accounting@telcovantage.com',
-                'password' => Hash::make('password@123'),
+                'password' => Hash::make('admin@123!'),
                 'role' => 'accounting',
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -54,7 +54,7 @@ class UsersTableSeeder extends Seeder
             [
                 'name' => 'Normal Employee',
                 'email' => 'employee@telcovantage.com',
-                'password' => Hash::make('password@123'),
+                'password' => Hash::make('admin@123!'),
                 'role' => 'employee',
                 'created_at' => now(),
                 'updated_at' => now(),
@@ -62,7 +62,7 @@ class UsersTableSeeder extends Seeder
             [
                 'name' => 'Visitor User',
                 'email' => 'visitor@telcovantage.com',
-                'password' => Hash::make('password@123'),
+                'password' => Hash::make('admin@123!'),
                 'role' => 'visitor',
                 'created_at' => now(),
                 'updated_at' => now(),

@@ -2,34 +2,42 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Task extends Model
 {
-    use HasFactory;
-
     protected $fillable = [
+        'project_id',
+        'assigned_to_id',
+        'created_by_id',
         'title',
         'description',
-        'assigned_by',
-        'assigned_to',
-        'progress',
         'status',
+        'priority',
         'due_date',
+        'progress',
     ];
 
     protected $casts = [
         'due_date' => 'date',
+        'progress' => 'integer',
     ];
 
-    public function assigner()
+    // Belongs to project
+    public function project()
     {
-        return $this->belongsTo(User::class, 'assigned_by');
+        return $this->belongsTo(Project::class);
     }
 
-    public function assignee()
+    // Assigned employee
+    public function assignedTo()
     {
-        return $this->belongsTo(User::class, 'assigned_to');
+        return $this->belongsTo(User::class, 'assigned_to_id');
+    }
+
+    // Created by (ADMIN / EXEC / PM)
+    public function createdBy()
+    {
+        return $this->belongsTo(User::class, 'created_by_id');
     }
 }

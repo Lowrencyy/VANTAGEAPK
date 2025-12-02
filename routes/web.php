@@ -1,11 +1,17 @@
 <?php
 
+
+
 use App\Http\Controllers\Admin\ProjectController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\Admin\ProjectTaskController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Employee\TaskController as EmployeeTaskController;
+
+
 
 
 // Public welcome page (pwede mo palitan ng landing page mo)
@@ -39,17 +45,36 @@ Route::middleware(['auth', 'role:' . User::ROLE_ADMIN])->group(function () {
 });
 
 
+
 // FOR ADMIN AND PM AND EXEC 
+
 Route::middleware(['auth', 'role:ADMIN,EXECUTIVES,PROJECT_MANAGER'])
     ->prefix('admin')
     ->name('admin.')
     ->group(function () {
 
-        // 💡 Ito ang kailangan ng sidebar mo: admin.projects.index
         Route::resource('projects', ProjectController::class);
 
-        // (Optional) nested tasks – pwede natin buhayin later
-        // Route::resource('projects.tasks', ProjectTaskController::class)->shallow();
+        Route::resource('projects.tasks', ProjectTaskController::class)
+            ->only(['store', 'destroy'])
+            ->shallow();
+
+        Route::post('/tasks/{task}/status', [ProjectTaskController::class, 'updateStatus'])
+            ->name('tasks.updateStatus');
+
+
+    });
+
+
+
+// for employee only 
+
+Route::middleware(['auth', 'role:NORMAL_EMPLOYEE'])
+    ->prefix('employee')
+    ->name('employee.')
+    ->group(function () {
+        Route::get('tasks', [EmployeeTaskController::class, 'index'])
+            ->name('tasks.index');
     });
 
 
