@@ -1,53 +1,61 @@
-@php
-    $totalTasks   = $summary['total'] ?? 0;
-    $completed    = $summary['completed'] ?? 0;
-    $pending      = $summary['pending'] ?? 0;
-    $inProgress   = $summary['inProgress'] ?? 0;
-    $percent      = $summary['percent'] ?? 0;
-@endphp
+<x-dashlayout>
+    <main class="p-6">
+        <h4 class="text-lg font-semibold mb-4">My Assigned Tasks</h4>
 
-<div class="mt-1">
-    <select id="task-selector"
-            class="form-select form-select-sm text-[10px] h-7 py-0.5 px-2 rounded-md"
-            onchange="window.location='{{ route('employee.tasks.index') }}?task_id=' + this.value">
-        <option value="">All tasks…</option>
-        @foreach($activeTasks as $task)
-            <option value="{{ $task->id }}" {{ $selectedTaskId == $task->id ? 'selected' : '' }}>
-                {{ $task->title }} ({{ $task->project?->name ?? 'No Project' }})
-            </option>
-        @endforeach
-    </select>
-</div>
+        @forelse($tasks as $task)
+            <div class="border rounded p-3 mb-3">
+                <div class="flex justify-between items-start gap-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-medium text-sm">{{ $task->title }}</span>
+                            @if($task->project)
+                                <span class="text-[11px] text-slate-500">
+                                    (Project: {{ $task->project->name }})
+                                </span>
+                            @endif
+                        </div>
 
-<div id="employee-task-list" class="mt-3">
-    @forelse($tasks as $task)
-        <div class="flex items-start justify-between py-2 border-b last:border-b-0">
-            <div class="flex items-start gap-2">
-                <input type="checkbox"
-                       class="mt-1"
-                       {{ $task->status === 'completed' ? 'checked' : '' }}
-                       disabled>
-                <div>
-                    <p class="text-xs font-semibold">
-                        {{ $task->title }}
-                    </p>
-                    <p class="text-[11px] text-slate-500">
-                        {{ $task->project?->name ?? 'No Project' }}
-                        @if($task->due_date)
-                            • Due {{ $task->due_date->format('M d') }}
+                        @if($task->description)
+                            <p class="text-[11px] text-slate-500 mt-1">
+                                {{ $task->description }}
+                            </p>
                         @endif
-                    </p>
+
+                        <div class="flex flex-wrap gap-3 text-[11px] text-slate-500 mt-1">
+                            @if($task->due_date)
+                                <span>Due: {{ $task->due_date->format('M d, Y') }}</span>
+                            @endif
+                            <span>Status: {{ ucfirst(str_replace('_',' ', $task->status)) }}</span>
+                            <span>Progress: {{ $task->progress }}%</span>
+                        </div>
+                    </div>
+                </div>
+
+                {{-- ✅ Employee checklist --}}
+                <div class="mt-3 pl-3 border-l border-dashed border-slate-300 space-y-1">
+                    <p class="text-[11px] font-semibold text-slate-600 mb-1">My Checklist</p>
+
+                    @forelse($task->items as $item)
+                        <form method="POST"
+                              action="{{ route('employee.task-items.toggle', $item) }}"
+                              class="flex items-center gap-2 text-[11px]">
+                            @csrf
+                            <input type="checkbox"
+                                   onchange="this.form.submit()"
+                                   @checked($item->is_completed)>
+                            <span class="@if($item->is_completed) line-through text-slate-400 @endif">
+                                {{ $item->title }}
+                            </span>
+                        </form>
+                    @empty
+                        <p class="text-[11px] text-slate-400">
+                            No checklist items yet for this task.
+                        </p>
+                    @endforelse
                 </div>
             </div>
-
-            <span class="text-[10px] px-2 py-0.5 rounded-full
-                @if($task->status === 'completed') bg-success/10 text-success
-                @elseif($task->status === 'in_progress') bg-warning/10 text-warning
-                @else bg-slate-100 text-slate-600 @endif">
-                {{ ucfirst(str_replace('_',' ', $task->status)) }}
-            </span>
-        </div>
-    @empty
-        <p class="text-[11px] text-slate-500">No tasks assigned yet.</p>
-    @endforelse
-</div>
+        @empty
+            <p class="text-sm text-slate-500">No tasks assigned to you yet.</p>
+        @endforelse
+    </main>
+</x-dashlayout>

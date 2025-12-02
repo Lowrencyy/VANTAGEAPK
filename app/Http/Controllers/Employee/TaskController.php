@@ -15,24 +15,20 @@ class TaskController extends Controller
 
         $selectedTaskId = $request->query('task_id');
 
-        // List of all tasks assigned to this employee
         $baseQuery = Task::with('project')
             ->where('assigned_to_id', $user->id)
             ->orderByRaw("FIELD(status, 'pending','in_progress','completed')")
             ->orderBy('due_date')
             ->orderBy('created_at', 'desc');
 
-        // For dropdown – all tasks
-        $activeTasks = $baseQuery->get();
+        $activeTasks = (clone $baseQuery)->get();
 
-        // For checklist – filtered by selected task if meron
-        $tasks = clone $baseQuery;
+        $tasksQuery = (clone $baseQuery);
         if ($selectedTaskId) {
-            $tasks->where('id', $selectedTaskId);
+            $tasksQuery->where('id', $selectedTaskId);
         }
-        $tasks = $tasks->get();
+        $tasks = $tasksQuery->get();
 
-        // Summary
         $total     = $tasks->count();
         $completed = $tasks->where('status', 'completed')->count();
         $pending   = $tasks->where('status', 'pending')->count();
@@ -52,5 +48,29 @@ class TaskController extends Controller
                 'percent'    => $percent,
             ],
         ]);
+    }
+
+    // ✅ NEW: employee can update own task status
+    public function updateStatus(Request $request, Task $task)
+    {
+        // siguraduhin na task na ito ay talagang naka-assign sa kanya
+        if ($task->assigned_to_id !== Auth::id()) {
+            abort(403, 'You are not allowed to update this task.');
+        }
+
+        $data = $request->validate([
+            'status' => ['required', 'in:pending,in_progress,completed'],
+        ]);
+
+        $task->status = $data['status'];
+
+        // optional: kapag completed, set progress = 100
+        if ($task->status === 'completed') {
+            $task->progress = 100;
+        }
+
+        $task->save();
+
+        return back()->with('success', 'Task status updated.');
     }
 }

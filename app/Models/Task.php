@@ -23,21 +23,26 @@ class Task extends Model
         'progress' => 'integer',
     ];
 
-    // Belongs to project
+    // BELONGS TO PROJECT 
     public function project()
     {
         return $this->belongsTo(Project::class);
     }
 
-    // Assigned employee
+    // ASSIGN TABLE
     public function assignedTo()
     {
         return $this->belongsTo(User::class, 'assigned_to_id');
     }
 
-    // Created by (ADMIN / EXEC / PM)
+    // DOCUMENTS CREATE BY ADMIN , PM , EXECUTIVE CONNECTION OF TABLE
     public function createdBy()
     {
         return $this->belongsTo(User::class, 'created_by_id');
     }
+
+    public function items()
+{
+    return $this->hasMany(TaskItem::class)->orderBy('sort_order');
+}
 }
