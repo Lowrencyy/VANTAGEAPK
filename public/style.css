@@ -1,0 +1,41 @@
+    .project-row {
+        min-height: 75px; /* keep stable size */
+        position: relative;
+    }
+
+    .project-content {
+        transition: opacity 0.3s ease;
+    }
+
+    .placeholder-text {
+        position: absolute;
+        inset: 0;
+        display: none;
+        justify-content: center;
+        align-items: center;
+        font-size: 14px;
+        color: #6b7280; /* gray-500 */
+        font-weight: 600;
+        pointer-events: none;
+    }
+
+ 
+  @keyframes taskComplete {
+      0% {
+          transform: translateX(0);
+          background-color: #ffffff;
+      }
+      50% {
+          transform: translateX(6px);
+          background-color: #dcfce7; /* light green */
+      }
+      100% {
+          transform: translateX(0);
+          background-color: #ffffff;
+      }
+  }
+
+  .animate-task-complete {
+      animation: taskComplete 0.45s ease-out;
+  }
+
