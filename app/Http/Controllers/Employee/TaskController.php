@@ -125,4 +125,32 @@ class TaskController extends Controller
         // Project progress still only counts 'completed', so no change here yet
         return back()->with('success', 'Task submitted for review.');
     }
+
+    public function updateStatus(Request $request, Task $task)
+{
+    if ($task->assigned_to_id !== Auth::id()) {
+        abort(403, 'Unauthorized');
+    }
+
+    $request->validate([
+        'status' => 'required|in:pending,in_progress,in_review,completed',
+    ]);
+
+    // Employees cannot manually set completed
+    if ($request->status === 'completed') {
+        return back()->with('error', 'Only PM/Executive can mark tasks as completed.');
+    }
+
+    // Update status
+    $task->status = $request->status;
+
+    // When switching to in_progress, ensure progress starts from 0
+    if ($request->status === 'in_progress' && $task->progress === null) {
+        $task->progress = 0;
+    }
+
+    $task->save();
+
+    return back()->with('success', 'Task status updated.');
+}
 }

@@ -49,6 +49,25 @@ class ProjectController extends Controller
         $project->load(['manager', 'tasks.assignedTo']);
         $user = Auth::user();
 
+           $project->load([
+        'tasks.items',
+        'tasks.assignedTo',
+    ]);
+
+      // TEAM MEMBERS (Admin + PM + Executives + Normal Employees)
+    $teamMembers = \App\Models\User::whereIn('role', [
+        'ADMIN',
+        'PROJECT_MANAGER',
+        'EXECUTIVES',
+        'NORMAL_EMPLOYEE'
+    ])->orderBy('name')->get();
+
+    return view('dashboards.admin.projects.show', [
+        'project'      => $project,
+        'teamMembers'  => $teamMembers, // <-- IMPORTANT
+    ]);
+    
+
         // ✅ HUWAG na nating ipakita ang ADMIN sa assign dropdown kahit ADMIN ang naka-login
         if ($user->role === User::ROLE_ADMIN) {
             $assignableUsers = User::whereIn('role', [

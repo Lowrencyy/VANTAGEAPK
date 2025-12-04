@@ -17,33 +17,50 @@ class ProjectTaskController extends Controller
         $this->taskService = $taskService;
     }
 
-    /**
+    /**ad
      * Store a new task under a project.
      */
-    public function store(Request $request, Project $project)
-    {
-        $data = $request->validate([
-            'title'          => ['required', 'string', 'max:255'],
-            'description'    => ['nullable', 'string'],
-            'priority'       => ['nullable', 'in:low,medium,high,urgent'],
-            'due_date'       => ['nullable', 'date'],
-            'assigned_to_id' => ['nullable', 'exists:users,id'],
-        ]);
+  public function store(Request $request, Project $project)
+{
+    $request->validate([
+        'title' => 'required|string|max:255',
+        'description' => 'nullable|string',
+        'assigned_to_id' => 'nullable|exists:users,id',
+        'priority' => 'nullable|string',
+        'due_date' => 'nullable|date',
+        'checklist_items' => 'nullable|array',
+        'checklist_items.*' => 'nullable|string|max:255'
+    ]);
 
-        $data['project_id']     = $project->id;
-        $data['created_by_id']  = auth()->id();
-        $data['status']         = 'pending';
-        $data['progress']       = 0;
+    // Create task
+    $task = $project->tasks()->create([
+        'title' => $request->title,
+        'description' => $request->description,
+        'assigned_to_id' => $request->assigned_to_id,
+        'priority' => $request->priority,
+        'due_date' => $request->due_date,
+        'status' => 'pending',
+        'progress' => 0,
+    ]);
 
-        Task::create($data);
-
-        // Recalculate project progress (will still be 0, but safe for future rules)
-        $this->taskService->recalcProjectProgress($project);
-
-        return redirect()
-            ->route('admin.projects.show', $project)
-            ->with('success', 'Task created successfully.');
+    // Save checklist items if any
+    if ($request->has('checklist_items')) {
+        foreach ($request->checklist_items as $itemTitle) {
+            if ($itemTitle && trim($itemTitle) !== '') {
+                $task->items()->create([
+                    'title' => $itemTitle,
+                    'is_completed' => false,
+                ]);
+            }
+        }
     }
+
+    // Recalculate progress
+    app(\App\Services\TaskService::class)->recalcTaskProgress($task);
+    app(\App\Services\TaskService::class)->recalcProjectProgress($project);
+
+    return back()->with('success', 'Task created successfully with checklist.');
+}
 
     /**
      * Delete a task.
@@ -98,4 +115,50 @@ class ProjectTaskController extends Controller
 
         return back()->with('success', 'Task status updated.');
     }
+
+
+    // task update 
+
+    public function update(Request $request, Task $task)
+{
+    $request->validate([
+        'title' => 'required|string|max:255',
+        'description' => 'nullable|string',
+        'priority' => 'nullable|string',
+        'due_date' => 'nullable|date',
+    ]);
+
+    // Update main task fields
+    $task->update([
+        'title' => $request->title,
+        'description' => $request->description,
+        'priority' => $request->priority,
+        'due_date' => $request->due_date,
+         'assigned_to_id' => $request->assigned_to_id ?? $task->assigned_to_id,
+    ]);
+
+    // Update existing checklist items
+    if ($request->has('update_checklist')) {
+        foreach ($request->update_checklist as $itemId => $title) {
+            \App\Models\TaskItem::where('id', $itemId)->update([
+                'title' => $title,
+            ]);
+        }
+    }
+
+    // Add new checklist items
+    if ($request->has('new_checklist')) {
+        foreach ($request->new_checklist as $title) {
+            if (trim($title) !== '') {
+                \App\Models\TaskItem::create([
+                    'task_id' => $task->id,
+                    'title' => $title,
+                ]);
+            }
+        }
+    }
+
+    return back()->with('success', 'Task updated successfully!');
+}
+
 }

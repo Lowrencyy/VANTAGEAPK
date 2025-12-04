@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('task_items', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('task_id');
+            $table->foreignId('task_id')->constrained()->cascadeOnDelete();
             $table->string('title');
             $table->boolean('is_completed')->default(false);
             $table->unsignedSmallInteger('sort_order')->default(0);

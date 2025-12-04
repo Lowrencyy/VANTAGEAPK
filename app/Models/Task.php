@@ -41,8 +41,14 @@ class Task extends Model
         return $this->belongsTo(User::class, 'created_by_id');
     }
 
-    public function items()
+ public function task()
 {
-    return $this->hasMany(TaskItem::class)->orderBy('sort_order');
+    return $this->belongsTo(Task::class);
 }
+
+public function items()
+{
+    return $this->hasMany(\App\Models\TaskItem::class);
+}
+
 }

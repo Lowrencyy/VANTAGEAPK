@@ -95,6 +95,9 @@ Route::middleware(['auth', 'role:ADMIN,EXECUTIVES,PROJECT_MANAGER'])
 
         Route::delete('/task-items/{item}', [AdminTaskItemController::class, 'destroy'])
             ->name('tasks.items.destroy');
+
+            Route::put('/tasks/{task}', [ProjectTaskController::class, 'update'])
+    ->name('tasks.update');
     });
 
 
