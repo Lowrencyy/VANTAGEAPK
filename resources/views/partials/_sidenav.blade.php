@@ -109,21 +109,15 @@
 
                 <li class="menu-title">Projects</li>
 
-                {{-- Later: Kanban board for tasks under projects --}}
+                {{-- Direct board/list for PM (only own projects) --}}
                 <li class="menu-item">
-                    <a href="{{ route('admin.projects.index') }}" class="menu-link">
+                    <a href="{{ route('pm.projects.index') }}" class="menu-link">
                         <span class="menu-icon"><i class="mgc_task_2_line"></i></span>
-                        <span class="menu-text">Project Board</span>
+                        <span class="menu-text">My Projects</span>
                     </a>
                 </li>
 
-                <li class="menu-item">
-                    <a href="#" class="menu-link">
-                        <span class="menu-icon"><i class="mgc_folder_2_line"></i></span>
-                        <span class="menu-text">File Manager</span>
-                    </a>
-                </li>
-
+                {{-- Optional: nested project menu for future expansion --}}
                 <li class="menu-item">
                     <a href="javascript:void(0)" data-fc-type="collapse" class="menu-link">
                         <span class="menu-icon"><i class="mgc_building_2_line"></i></span>
@@ -133,8 +127,8 @@
 
                     <ul class="sub-menu hidden">
                         <li class="menu-item">
-                            {{-- Main projects list (with progress & finance overview per project) --}}
-                            <a href="{{ route('admin.projects.index') }}" class="menu-link">
+                            {{-- List of projects assigned to this PM --}}
+                            <a href="{{ route('pm.projects.index') }}" class="menu-link">
                                 <span class="menu-text">List</span>
                             </a>
                         </li>
@@ -143,13 +137,14 @@
                                 <span class="menu-text">Detail (coming soon)</span>
                             </a>
                         </li>
-                        <li class="menu-item">
-                            {{-- For now we use the same list page; create form is on top --}}
-                            <a href="{{ route('admin.projects.index') }}" class="menu-link">
-                                <span class="menu-text">Create</span>
-                            </a>
-                        </li>
                     </ul>
+                </li>
+
+                <li class="menu-item">
+                    <a href="#" class="menu-link">
+                        <span class="menu-icon"><i class="mgc_folder_2_line"></i></span>
+                        <span class="menu-text">File Manager</span>
+                    </a>
                 </li>
             @endif
 
@@ -222,12 +217,47 @@
 
                 <li class="menu-title">Executive</li>
 
-                {{-- Exec view for overall projects & finances --}}
+                {{-- Exec view for overall projects & finances (full admin-style board) --}}
                 <li class="menu-item">
                     <a href="{{ route('admin.projects.index') }}" class="menu-link">
                         <span class="menu-icon"><i class="mgc_building_2_line"></i></span>
                         <span class="menu-text">Projects & Finances</span>
                     </a>
+                </li>
+
+                <li class="menu-item">
+                    <a href="#" class="menu-link">
+                        <span class="menu-icon"><i class="mgc_task_2_line"></i></span>
+                        <span class="menu-text">Project Progress View</span>
+                    </a>
+                </li>
+
+                <li class="menu-item">
+                    <a href="javascript:void(0)" data-fc-type="collapse" class="menu-link">
+                        <span class="menu-icon"><i class="mgc_building_2_line"></i></span>
+                        <span class="menu-text">Project</span>
+                        <span class="menu-arrow"></span>
+                    </a>
+
+                    <ul class="sub-menu hidden">
+                        <li class="menu-item">
+                            {{-- Executive project list (with add project modal) --}}
+                            <a href="{{ route('executive.projects.index') }}" class="menu-link">
+                                <span class="menu-text">List</span>
+                            </a>
+                        </li>
+                        <li class="menu-item">
+                            <a href="#" class="menu-link">
+                                <span class="menu-text">Detail (coming soon)</span>
+                            </a>
+                        </li>
+                        <li class="menu-item">
+                            {{-- Same page, create via modal --}}
+                            <a href="{{ route('executive.projects.index') }}" class="menu-link">
+                                <span class="menu-text">Create</span>
+                            </a>
+                        </li>
+                    </ul>
                 </li>
 
                 <li class="menu-item">
@@ -246,6 +276,13 @@
                     <a href="{{ route('dashboard') }}" class="menu-link">
                         <span class="menu-icon"><i class="mgc_home_3_line"></i></span>
                         <span class="menu-text">Admin Dashboard</span>
+                    </a>
+                </li>
+
+                <li class="menu-item">
+                    <a href="{{ route('admin.projects.index') }}" class="menu-link">
+                        <span class="menu-icon"><i class="mgc_task_2_line"></i></span>
+                        <span class="menu-text">Project Board</span>
                     </a>
                 </li>
 
@@ -268,7 +305,7 @@
                     <ul class="sub-menu hidden">
                         <li class="menu-item">
                             <a href="{{ route('admin.projects.index') }}" class="menu-link">
-                                <span class="menu-text">List & Create</span>
+                                <span class="menu-text">List &amp; Create</span>
                             </a>
                         </li>
                         <li class="menu-item">

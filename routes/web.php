@@ -4,15 +4,16 @@
 use App\Http\Controllers\Admin\TaskItemController as AdminTaskItemController;
 use App\Http\Controllers\Employee\TaskItemController as EmployeeTaskItemController;
 use App\Http\Controllers\Employee\TaskController as EmployeeTaskController;
-
+use App\Http\Controllers\Executive\ProjectController as ExecutiveProjectController;
 use App\Http\Controllers\Admin\ProjectController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Admin\ProjectTaskController;
+use App\Http\Controllers\ProjectManager\ProjectController as ProjectManagerProjectController;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
-
+use App\Http\Controllers\PM\ProjectController as PMProjectController;
 
 
 
@@ -21,7 +22,7 @@ Route::get('/', function () {
     return view('landing.login'); // or 'landing' kung meron kang landing.blade.php
 });
 
-// Main dashboard – naka-role based
+// Main dashboard – KUNG ANO INASSIGN KONG ROLE
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth', 'verified'])
     ->name('dashboard');
@@ -45,6 +46,31 @@ Route::middleware(['auth', 'role:' . User::ROLE_ADMIN])->group(function () {
     Route::post('/admin/users', [AdminUserController::class, 'store'])
         ->name('admin.users.store');
 });
+
+// FOR EXECUTIVE ONLY 
+
+Route::middleware(['auth', 'role:EXECUTIVES'])
+    ->prefix('executive')
+    ->name('executive.')
+    ->group(function () {
+
+        // /executive/projects  → executive.projects.index
+        Route::get('/projects', [ExecutiveProjectController::class, 'index'])
+            ->name('projects.index');
+
+        // /executive/projects/{project}  → executive.projects.show
+        Route::get('/projects/{project}', [ExecutiveProjectController::class, 'show'])
+            ->name('projects.show');
+    });
+// FOR PROJECT MANAGER VIEW 
+
+Route::middleware(['auth', 'role:PROJECT_MANAGER'])
+    ->prefix('pm')
+    ->name('pm.')
+    ->group(function () {
+        Route::get('/projects', [ProjectManagerProjectController::class, 'index'])->name('projects.index');
+        Route::get('/projects/{project}', [ProjectManagerProjectController::class, 'show'])->name('projects.show');
+    });
 
 
 

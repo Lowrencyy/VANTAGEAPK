@@ -94,6 +94,16 @@
     <!-- App Js -->
     <script src="{{ asset('assets/js/app.js') }}"></script>
 
+    <script>
+document.addEventListener('DOMContentLoaded', function () {
+    const newProjectId = "{{ session('new_project_id') ?? '' }}";
+    if (newProjectId) {
+        // automatically open add task page
+        window.location.href = `/admin/projects/${newProjectId}/tasks/create`;
+    }
+});
+</script>
+
 </body>
 
 </html>

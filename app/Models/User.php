@@ -52,25 +52,29 @@ class User extends Authenticatable
         'password'          => 'hashed',
     ];
 
-    // Mga relationship pwede mong i-enable later:
+    // === RELATIONSHIPS ===
 
-    // public function supervisor()
-    // {
-    //     return $this->belongsTo(User::class, 'supervisor_id');
-    // }
+    // Supervisor relationship (optional)
+    public function supervisor()
+    {
+        return $this->belongsTo(User::class, 'supervisor_id');
+    }
 
-    // public function downlines()
-    // {
-    //     return $this->hasMany(User::class, 'supervisor_id');
-    // }
+    // Downlines / subordinates (optional)
+    public function downlines()
+    {
+        return $this->hasMany(User::class, 'supervisor_id');
+    }
 
-    // public function tasksAssigned()
-    // {
-    //     return $this->hasMany(Task::class, 'assigned_by');
-    // }
+    // Tasks assigned BY this user
+    public function tasksAssigned()
+    {
+        return $this->hasMany(\App\Models\Task::class, 'assigned_by');
+    }
 
-    // public function tasksReceived()
-    // {
-    //     return $this->hasMany(Task::class, 'assigned_to');
-    // }
+    // Tasks assigned TO this user
+    public function tasks()
+    {
+        return $this->hasMany(\App\Models\Task::class, 'assigned_to');
+    }
 }

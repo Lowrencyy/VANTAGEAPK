@@ -1,720 +1,586 @@
 <x-dashlayout>
+@php
+    $totalProjects   = $projects->total();
+    $ongoingCount    = $projects->where('status', 'ongoing')->count();
+    $completedCount  = $projects->where('status', 'completed')->count();
+    $pausedCount     = $projects->where('status', 'paused')->count();
+    $canceledCount   = $projects->where('status', 'canceled')->count();
+@endphp
 
-    @php
-        $totalProjects   = $projects->total();
-        $ongoingCount    = $projects->where('status', 'ongoing')->count();
-        $completedCount  = $projects->where('status', 'completed')->count();
-        $pausedCount     = $projects->where('status', 'paused')->count();
-    @endphp
+<main class="p-6 flex flex-col gap-6">
 
-    <main class="p-6 flex flex-col gap-6">
-
-        <!-- Top Stat Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-
-            <!-- Total Projects -->
-            <div class="card flex items-center gap-4 p-4">
-                <div
-                    class="h-14 w-14 rounded-full flex items-center justify-center bg-primary/10 text-primary text-2xl">
-                    <i class="mgc_folder_2_line"></i>
-                </div>
-                <div class="flex flex-col">
-                    <span class="text-xs text-slate-500">Total Projects</span>
-                    <span class="text-2xl font-semibold text-slate-800 dark:text-slate-100">
-                        {{ $totalProjects }}
-                    </span>
-                </div>
+    <!-- Top Stat Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+        <!-- Total -->
+        <div class="card flex items-center gap-4 p-4">
+            <div class="h-14 w-14 rounded-full flex items-center justify-center bg-primary/10 text-primary text-2xl">
+                <i class="mgc_folder_2_line"></i>
             </div>
-
-            <!-- Ongoing -->
-            <div class="card flex items-center gap-4 p-4">
-                <div
-                    class="h-14 w-14 rounded-full flex items-center justify-center bg-warning/10 text-warning text-2xl">
-                    <i class="mgc_time_line"></i>
-                </div>
-                <div class="flex flex-col">
-                    <span class="text-xs text-slate-500">Ongoing Projects</span>
-                    <span class="text-2xl font-semibold text-slate-800 dark:text-slate-100">
-                        {{ $ongoingCount }}
-                    </span>
-                </div>
+            <div class="flex flex-col">
+                <span class="text-xs text-slate-500">Total Projects</span>
+                <span class="text-2xl font-semibold text-slate-800 dark:text-slate-100">{{ $totalProjects }}</span>
             </div>
-
-            <!-- Completed -->
-            <div class="card flex items-center gap-4 p-4">
-                <div
-                    class="h-14 w-14 rounded-full flex items-center justify-center bg-success/10 text-success text-2xl">
-                    <i class="mgc_check_line"></i>
-                </div>
-                <div class="flex flex-col">
-                    <span class="text-xs text-slate-500">Completed Projects</span>
-                    <span class="text-2xl font-semibold text-slate-800 dark:text-slate-100">
-                        {{ $completedCount }}
-                    </span>
-                </div>
-            </div>
-
-            <!-- Paused -->
-            <div class="card flex items-center gap-4 p-4">
-                <div
-                    class="h-14 w-14 rounded-full flex items-center justify-center bg-danger/10 text-danger text-2xl">
-                    <i class="mgc_close_line"></i>
-                </div>
-                <div class="flex flex-col">
-                    <span class="text-xs text-slate-500">Paused Projects</span>
-                    <span class="text-2xl font-semibold text-slate-800 dark:text-slate-100">
-                        {{ $pausedCount }}
-                    </span>
-                </div>
-            </div>
-
         </div>
 
-        <!-- Projects Table Card -->
-        <div class="card p-6">
-
-            <!-- Header row -->
-            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
-                <div>
-                    <h4 class="text-base font-semibold text-slate-800 dark:text-slate-100">
-                        Projects
-                    </h4>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">
-                        Overview of all projects with status, finances, and key dates.
-                    </p>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" class="btn bg-slate-100 text-slate-700 text-xs">
-                        <i class="mgc_settings_4_line me-1"></i> Filters
-                    </button>
-                    <button type="button" class="btn bg-slate-100 text-slate-700 text-xs">
-                        Import
-                    </button>
-                    <button type="button" class="btn bg-slate-100 text-slate-700 text-xs">
-                        Export
-                    </button>
-
-                    {{-- MAIN ADD PROJECT BUTTON (opens modal) --}}
-                    <button type="button"
-                            class="btn bg-danger text-white text-xs"
-                            data-modal-open="project-modal"
-                            data-mode="create">
-                        <i class="mgc_add_line me-1"></i> Add Project
-                    </button>
-                </div>
+        <!-- Ongoing -->
+        <div class="card flex items-center gap-4 p-4">
+            <div class="h-14 w-14 rounded-full flex items-center justify-center bg-warning/10 text-warning text-2xl">
+                <i class="mgc_time_line"></i>
             </div>
+            <div class="flex flex-col">
+                <span class="text-xs text-slate-500">Ongoing Projects</span>
+                <span class="text-2xl font-semibold text-slate-800 dark:text-slate-100">{{ $ongoingCount }}</span>
+            </div>
+        </div>
 
-            <!-- Flash message -->
-            @if(session('success'))
-                <div class="alert alert-success text-xs mb-4">
-                    {{ session('success') }}
-                </div>
-            @endif
+        <!-- Completed -->
+        <div class="card flex items-center gap-4 p-4">
+            <div class="h-14 w-14 rounded-full flex items-center justify-center bg-success/10 text-success text-2xl">
+                <i class="mgc_check_line"></i>
+            </div>
+            <div class="flex flex-col">
+                <span class="text-xs text-slate-500">Completed Projects</span>
+                <span class="text-2xl font-semibold text-slate-800 dark:text-slate-100">{{ $completedCount }}</span>
+            </div>
+        </div>
 
-            <!-- Table -->
-            <div class="overflow-x-auto">
-                <table class="table min-w-full text-xs md:text-sm">
-                    <thead>
-                        <tr class="border-b">
-                            <th class="py-2 text-left">ID</th>
-                            <th class="py-2 text-left">Project</th>
-                            <th class="py-2 text-left">Project Manager</th>
-                            <th class="py-2 text-left">Status</th>
-                            <th class="py-2 text-right">Price</th>
-                            <th class="py-2 text-right">Paid</th>
-                            <th class="py-2 text-right">Remaining</th>
-                            <th class="py-2 text-left">Created Date</th>
-                            <th class="py-2 text-left">Start Date</th>
-                            <th class="py-2 text-left">Due Date</th>
-                            <th class="py-2 text-center">Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($projects as $project)
-                            <tr class="border-b">
-                                <!-- ID -->
-                                <td class="py-2 align-top">
-                                    <span class="font-semibold text-slate-800 dark:text-slate-100">
-                                        #{{ $project->id }}
-                                    </span>
-                                </td>
+        <!-- Paused -->
+        <div class="card flex items-center gap-4 p-4">
+            <div class="h-14 w-14 rounded-full flex items-center justify-center bg-danger/10 text-danger text-2xl">
+                <i class="mgc_time_line"></i>
+            </div>
+            <div class="flex flex-col">
+                <span class="text-xs text-slate-500">Paused Projects</span>
+                <span class="text-2xl font-semibold text-slate-800 dark:text-slate-100">{{ $pausedCount }}</span>
+            </div>
+        </div>
 
-                                <!-- Project name + description -->
-                                <td class="py-2 align-top max-w-xs">
-                                    <div class="font-medium text-slate-800 dark:text-slate-100">
-                                        {{ $project->name }}
-                                    </div>
-                                    @if($project->code)
-                                        <div class="text-[11px] text-slate-500">
-                                            Code: {{ $project->code }}
-                                        </div>
-                                    @endif
-                                    @if($project->description)
-                                        <div class="text-[11px] text-slate-500 line-clamp-2">
-                                            {{ $project->description }}
-                                        </div>
-                                    @endif
-                                </td>
-
-                                <!-- PM -->
-                                <td class="py-2 align-top">
-                                    <div class="text-[13px] text-slate-800 dark:text-slate-100">
-                                        {{ $project->manager?->name ?? 'Unassigned' }}
-                                    </div>
-                                </td>
-
-                                <!-- Status badge -->
-                                <td class="py-2 align-top">
-                                    @php
-                                        $status = $project->status;
-                                        $statusClasses = match($status) {
-                                            'ongoing'   => 'bg-warning/10 text-warning',
-                                            'completed' => 'bg-success/10 text-success',
-                                            'paused'    => 'bg-danger/10 text-danger',
-                                            default     => 'bg-slate-100 text-slate-700',
-                                        };
-                                    @endphp
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium {{ $statusClasses }}">
-                                        {{ ucfirst($status) }}
-                                    </span>
-                                </td>
-
-                                <!-- Finance -->
-                                <td class="py-2 align-top text-right">
-                                    {{ number_format($project->total_price ?? 0, 2) }}
-                                </td>
-                                <td class="py-2 align-top text-right">
-                                    {{ number_format($project->client_paid ?? 0, 2) }}
-                                </td>
-                                <td class="py-2 align-top text-right">
-                                    {{ number_format($project->remaining_balance, 2) }}
-                                </td>
-
-                                <!-- Dates -->
-                                <td class="py-2 align-top">
-                                    {{ optional($project->created_at)->format('Y-m-d') }}
-                                </td>
-                                <td class="py-2 align-top">
-                                    {{ $project->start_date ?? '—' }}
-                                </td>
-                                <td class="py-2 align-top">
-                                    {{ $project->deadline ?? '—' }}
-                                </td>
-
-                                <!-- Actions -->
-                               <td class="py-2 align-top text-center">
-    <div class="flex items-center justify-center gap-2">
-
-        <!-- View (go to project + tasks page) -->
-        <a href="{{ route('admin.projects.show', $project) }}"
-           class="inline-flex items-center justify-center h-7 w-7 rounded-full bg-slate-100 text-slate-700 text-sm"
-           title="View project & tasks">
-            <i class="mgc_eye_line"></i>
-        </a>
-
-        <!-- Edit -->
-        <button type="button"
-                class="inline-flex items-center justify-center h-7 w-7 rounded-full bg-primary/10 text-primary text-sm"
-                title="Edit"
-                data-modal-open="project-modal"
-                data-mode="edit"
-                data-id="{{ $project->id }}"
-                data-name="{{ $project->name }}"
-                data-code="{{ $project->code }}"
-                data-manager-id="{{ $project->project_manager_id }}"
-                data-status="{{ $project->status }}"
-                data-price="{{ $project->total_price }}"
-                data-paid="{{ $project->client_paid }}"
-                data-expenses="{{ $project->total_expenses }}"
-                data-start="{{ $project->start_date }}"
-                data-deadline="{{ $project->deadline }}"
-                data-description="{{ $project->description }}"
-                data-update-url="{{ route('admin.projects.update', $project) }}">
-            <i class="mgc_edit_2_line"></i>
-        </button>
-
-        <!-- Delete -->
-        <button type="button"
-                class="inline-flex items-center justify-center h-7 w-7 rounded-full bg-danger/10 text-danger text-sm"
-                title="Delete"
-                data-modal-open="project-delete-modal"
-                data-delete-url="{{ route('admin.projects.destroy', $project) }}"
-                data-delete-label="{{ $project->name }}">
-            <i class="mgc_delete_2_line"></i>
-        </button>
+        <!-- Canceled -->
+        <div class="card flex items-center gap-4 p-4">
+            <div class="h-14 w-14 rounded-full flex items-center justify-center bg-slate-200 text-slate-700 text-2xl">
+                <i class="mgc_forbid_2_line"></i>
+            </div>
+            <div class="flex flex-col">
+                <span class="text-xs text-slate-500">Canceled Projects</span>
+                <span class="text-2xl font-semibold text-slate-800 dark:text-slate-100">{{ $canceledCount }}</span>
+            </div>
+        </div>
     </div>
-</td>
 
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="11" class="py-6 text-center text-xs text-slate-500">
-                                    No projects found. Click <strong>Add Project</strong> to create one.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
+    <!-- Projects Table -->
+    <div class="card p-6">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
+            <div>
+                <h4 class="text-base font-semibold text-slate-800 dark:text-slate-100">Projects</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Overview of all projects with status, finances, and key dates.
+                </p>
             </div>
-
-            <!-- Pagination -->
-            <div class="mt-4">
-                {{ $projects->links() }}
-            </div>
-        </div>
-
-        {{-- ============= MODALS ============= --}}
-
-        <!-- 1) CREATE / EDIT PROJECT MODAL (2XL) -->
-        <div id="project-modal"
-             class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-2xl mx-3">
-                <div class="flex items-center justify-between px-5 py-3 border-b dark:border-slate-700">
-                    <h3 id="project-modal-title"
-                        class="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                        Add Project
-                    </h3>
-                    <button type="button"
-                            class="h-8 w-8 inline-flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
-                            data-modal-close="project-modal">
-                        <i class="mgc_close_line text-lg"></i>
-                    </button>
-                </div>
-
-                <form id="project-form"
-                      method="POST"
-                      enctype="multipart/form-data"
-                      class="px-5 py-4 space-y-4">
-                    @csrf
-                    {{-- For edit mode, JS will insert hidden _method=PUT --}}
-                    <input type="hidden" id="project-form-method" value="POST">
-
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-
-                        <!-- Name -->
-                        <div class="md:col-span-2">
-                            <label class="text-xs font-medium text-slate-600 dark:text-slate-300">
-                                Project Name *
-                            </label>
-                            <input type="text" name="name" id="project-name" class="form-input mt-1" required>
-                        </div>
-
-                        <!-- Code -->
-                        <div>
-                            <label class="text-xs font-medium text-slate-600 dark:text-slate-300">
-                                Code
-                            </label>
-                            <input type="text" name="code" id="project-code" class="form-input mt-1">
-                        </div>
-
-                        <!-- Project Manager -->
-                        <div>
-                            <label class="text-xs font-medium text-slate-600 dark:text-slate-300">
-                                Project Manager
-                            </label>
-                            <select name="project_manager_id" id="project-manager" class="form-select mt-1">
-                                <option value="">— Select PM —</option>
-                                @foreach($projectManagers as $pm)
-                                    <option value="{{ $pm->id }}">{{ $pm->name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <!-- Status -->
-                        <div>
-                            <label class="text-xs font-medium text-slate-600 dark:text-slate-300">
-                                Status
-                            </label>
-                            <select name="status" id="project-status" class="form-select mt-1">
-                               <option value="pending"     @selected($task->status === 'pending')>Pending</option>
-<option value="in_progress" @selected($task->status === 'in_progress')>In Progress</option>
-<option value="in_review"   @selected($task->status === 'in_review')>In Review</option>
-<option value="completed"   @selected($task->status === 'completed')>Completed</option>
-
-                            </select>
-                        </div>
-
-                        <!-- Start date -->
-                        <div>
-                            <label class="text-xs font-medium text-slate-600 dark:text-slate-300">
-                                Start Date
-                            </label>
-                            <input type="date" name="start_date" id="project-start" class="form-input mt-1">
-                        </div>
-
-                        <!-- Deadline -->
-                        <div>
-                            <label class="text-xs font-medium text-slate-600 dark:text-slate-300">
-                                Deadline
-                            </label>
-                            <input type="date" name="deadline" id="project-deadline" class="form-input mt-1">
-                        </div>
-
-                        <!-- Total Price -->
-                        <div>
-                            <label class="text-xs font-medium text-slate-600 dark:text-slate-300">
-                                Total Price
-                            </label>
-                            <input type="number" step="0.01" name="total_price" id="project-price" class="form-input mt-1">
-                        </div>
-
-                        <!-- Client Paid -->
-                        <div>
-                            <label class="text-xs font-medium text-slate-600 dark:text-slate-300">
-                                Client Paid
-                            </label>
-                            <input type="number" step="0.01" name="client_paid" id="project-paid" class="form-input mt-1">
-                        </div>
-
-                        <!-- Total Expenses -->
-                        <div>
-                            <label class="text-xs font-medium text-slate-600 dark:text-slate-300">
-                                Total Expenses
-                            </label>
-                            <input type="number" step="0.01" name="total_expenses" id="project-expenses" class="form-input mt-1">
-                        </div>
-
-                        <!-- Downpayment Receipt -->
-                        <div>
-                            <label class="text-xs font-medium text-slate-600 dark:text-slate-300">
-                                Downpayment Receipt
-                            </label>
-                            <input type="file" name="downpayment_receipt" class="form-input mt-1 text-xs">
-                            <p class="text-[10px] text-slate-400 mt-1">
-                                (Optional) PDF / image of initial payment.
-                            </p>
-                        </div>
-
-                        <!-- Full Payment Receipt -->
-                        <div>
-                            <label class="text-xs font-medium text-slate-600 dark:text-slate-300">
-                                Full Payment Receipt
-                            </label>
-                            <input type="file" name="fullpayment_receipt" class="form-input mt-1 text-xs">
-                            <p class="text-[10px] text-slate-400 mt-1">
-                                (Optional) PDF / image when fully paid.
-                            </p>
-                        </div>
-
-                    </div>
-
-                    <!-- Description -->
-                    <div>
-                        <label class="text-xs font-medium text-slate-600 dark:text-slate-300">
-                            Description
-                        </label>
-                        <textarea name="description" id="project-description"
-                                  class="form-textarea mt-1" rows="3"></textarea>
-                    </div>
-
-                    <div class="flex justify-end gap-2 pt-2 border-t dark:border-slate-700 mt-2">
-                        <button type="button"
-                                class="btn bg-slate-100 text-slate-700 text-xs"
-                                data-modal-close="project-modal">
-                            Cancel
-                        </button>
-                        <button type="submit"
-                                id="project-modal-submit"
-                                class="btn bg-primary text-white text-xs">
-                            Save Project
-                        </button>
-                    </div>
-                </form>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button"
+                        class="btn bg-slate-100 text-slate-700 text-xs"
+                        data-modal-open="project-modal"
+                        data-mode="create">
+                    <i class="mgc_add_line me-1"></i> Add Project
+                </button>
             </div>
         </div>
 
-        <!-- 2) VIEW PROJECT MODAL (2XL, READ ONLY, WITH RECEIPT IMAGE PREVIEW) -->
-        <div id="project-view-modal"
-             class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-2xl mx-3">
-                <div class="flex items-center justify-between px-5 py-3 border-b dark:border-slate-700">
-                    <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                        Project Details
-                    </h3>
-                    <button type="button"
-                            class="h-8 w-8 inline-flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
-                            data-modal-close="project-view-modal">
-                        <i class="mgc_close_line text-lg"></i>
-                    </button>
-                </div>
+        <!-- Flash message -->
+        @if(session('success'))
+            <div class="alert alert-success text-xs mb-4">{{ session('success') }}</div>
+        @endif
 
-                <div class="px-5 py-4 space-y-4 text-xs md:text-sm text-slate-700 dark:text-slate-200">
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <p class="font-semibold">Project</p>
-                            <p id="view-name"></p>
-                            <p class="text-[11px] text-slate-400">Code: <span id="view-code"></span></p>
-                        </div>
-                        <div>
-                            <p class="font-semibold">Project Manager</p>
-                            <p id="view-manager"></p>
-                        </div>
-                        <div>
-                            <p class="font-semibold">Status</p>
-                            <p id="view-status"></p>
-                        </div>
-                        <div>
-                            <p class="font-semibold">Financials</p>
-                            <p>Price: <span id="view-price"></span></p>
-                            <p>Paid: <span id="view-paid"></span></p>
-                            <p>Remaining: <span id="view-remaining"></span></p>
-                        </div>
+        <!-- Validation errors -->
+        @if($errors->any())
+            <div class="alert alert-danger text-xs mb-4">
+                <ul class="list-disc list-inside space-y-1">
+                    @foreach($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
-                        <div>
-                            <p class="font-semibold">Receipts</p>
-                            <div class="flex flex-col gap-1 text-[11px] md:text-xs">
-                                <a id="view-downpayment-link"
-                                   href="#"
-                                   target="_blank"
-                                   class="hidden text-primary underline">
-                                    View downpayment receipt
-                                </a>
-                                <div id="view-downpayment-wrapper" class="hidden mt-1">
-                                    <p class="font-semibold text-[11px] mb-1">Downpayment Preview</p>
-                                    <img id="view-downpayment-img"
-                                         src=""
-                                         alt="Downpayment receipt preview"
-                                         class="w-full max-h-56 object-contain rounded border border-slate-200 dark:border-slate-700">
+        <!-- Table -->
+        <div class="overflow-x-auto">
+            <table class="table min-w-full text-xs md:text-sm">
+                <thead>
+                    <tr class="border-b">
+                        <th>ID</th>
+                        <th>Project</th>
+                        <th>Manager</th>
+                        <th>Status</th>
+                        <th class="text-right">Price</th>
+                        <th class="text-right">Downpayment</th>
+                        <th class="text-right">Remaining</th>
+                        <th>Created</th>
+                        <th>Start</th>
+                        <th>Due</th>
+                        <th class="text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($projects as $project)
+                        @php
+                            $total     = $project->total_price ?? 0;
+                            $paid      = $project->client_paid ?? 0;
+                            $remaining = $project->remaining_balance ?? ($total - $paid);
+                            $status    = $project->status;
+
+                            $statusClasses = match($status) {
+                                'ongoing'   => 'bg-warning/10 text-warning',
+                                'completed' => 'bg-success/10 text-success',
+                                'paused'    => 'bg-danger/10 text-danger',
+                                'canceled'  => 'bg-slate-200 text-slate-600',
+                                default     => 'bg-slate-100 text-slate-700',
+                            };
+                        @endphp
+                        <tr class="border-b">
+                            <td>#{{ $project->id }}</td>
+                            <td class="max-w-xs">
+                                <div>{{ $project->name }}</div>
+                                @if($project->code)
+                                    <div class="text-[11px] text-slate-500">Code: {{ $project->code }}</div>
+                                @endif
+                                @if($project->description)
+                                    <div class="text-[11px] text-slate-500 line-clamp-2">{{ $project->description }}</div>
+                                @endif
+                            </td>
+                            <td>{{ $project->manager?->name ?? 'Unassigned' }}</td>
+                            <td>
+                                <span class="inline-flex px-2 py-0.5 rounded-full text-[11px] font-medium {{ $statusClasses }}">
+                                    {{ ucfirst($status) }}
+                                </span>
+                            </td>
+                            <td class="text-right">₱{{ number_format($total, 2) }}</td>
+                            <td class="text-right">₱{{ number_format($paid, 2) }}</td>
+                            <td class="text-right">₱{{ number_format($remaining, 2) }}</td>
+                            <td>{{ $project->created_at->format('Y-m-d') }}</td>
+                            <td>
+                                {{ $project->start_date
+                                    ? \Illuminate\Support\Carbon::parse($project->start_date)->format('Y-m-d')
+                                    : '—' }}
+                            </td>
+                            <td>
+                                {{ $project->deadline
+                                    ? \Illuminate\Support\Carbon::parse($project->deadline)->format('Y-m-d')
+                                    : '—' }}
+                            </td>
+                            <td class="text-center">
+                                <div class="flex items-center justify-center gap-2">
+                                    <a href="{{ route('admin.projects.show',$project) }}" class="btn btn-sm">View</a>
+
+                                    <button type="button"
+                                            class="btn btn-sm bg-primary text-white"
+                                            data-modal-open="project-modal"
+                                            data-mode="edit"
+                                            data-project='@json($project)'>
+                                        <i class="mgc_edit_line"></i>
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn btn-sm bg-danger text-white"
+                                            data-modal-open="project-delete-modal"
+                                            data-delete-url="{{ route('admin.projects.destroy',$project) }}"
+                                            data-delete-label="{{ $project->name }}">
+                                        <i class="mgc_delete_2_line"></i>
+                                    </button>
                                 </div>
-
-                                <a id="view-fullpayment-link"
-                                   href="#"
-                                   target="_blank"
-                                   class="hidden text-primary underline mt-2">
-                                    View full payment receipt
-                                </a>
-                                <div id="view-fullpayment-wrapper" class="hidden mt-1">
-                                    <p class="font-semibold text-[11px] mb-1">Full Payment Preview</p>
-                                    <img id="view-fullpayment-img"
-                                         src=""
-                                         alt="Full payment receipt preview"
-                                         class="w-full max-h-56 object-contain rounded border border-slate-200 dark:border-slate-700">
-                                </div>
-                            </div>
-                        </div>
-
-                        <div>
-                            <p class="font-semibold">Dates</p>
-                            <p>Created: <span id="view-created"></span></p>
-                            <p>Start: <span id="view-start"></span></p>
-                            <p>Deadline: <span id="view-deadline"></span></p>
-                        </div>
-                    </div>
-
-                    <div>
-                        <p class="font-semibold mb-1">Description</p>
-                        <p id="view-description" class="text-xs md:text-sm whitespace-pre-line"></p>
-                    </div>
-
-                    <div class="flex justify-end pt-2 border-t dark:border-slate-700 mt-2">
-                        <button type="button"
-                                class="btn bg-slate-100 text-slate-700 text-xs"
-                                data-modal-close="project-view-modal">
-                            Close
-                        </button>
-                    </div>
-                </div>
-            </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="11" class="py-6 text-center text-xs text-slate-500">
+                                No projects found.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
 
-        <!-- 3) DELETE CONFIRM MODAL -->
-        <div id="project-delete-modal"
-             class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-sm">
-            <div class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl w-full max-w-md mx-3">
-                <div class="flex items-center justify-between px-5 py-3 border-b dark:border-slate-700">
-                    <h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                        Delete Project
-                    </h3>
-                    <button type="button"
-                            class="h-8 w-8 inline-flex items-center justify-center rounded-full hover:bg-slate-100 dark:hover:bg-slate-800"
-                            data-modal-close="project-delete-modal">
-                        <i class="mgc_close_line text-lg"></i>
+        <div class="mt-4">{{ $projects->links() }}</div>
+    </div>
+
+    {{-- Project Modal --}}
+    <div id="project-modal" class="fixed inset-0 hidden z-50 flex items-center justify-center bg-black/40">
+        <div class="bg-white rounded-xl w-full max-w-2xl p-5">
+            <h3 class="text-lg font-semibold mb-3" id="project-modal-title">Add Project</h3>
+
+            <form id="project-form" method="POST" enctype="multipart/form-data">
+                @csrf
+                <input type="hidden" name="_method" id="form-method" value="POST">
+
+                {{-- Top project fields --}}
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+
+                    {{-- Project Name --}}
+                    <label class="flex flex-col text-xs">
+                        <span class="font-semibold text-slate-700 mb-1">
+                            Project Name <span class="text-red-500">*</span>
+                        </span>
+                        <input type="text" name="name" class="form-input" required placeholder="Enter project name">
+                    </label>
+
+                    {{-- Code --}}
+                    <label class="flex flex-col text-xs">
+                        <span class="font-semibold text-slate-700 mb-1">Project Code</span>
+                        <input type="text" name="code" class="form-input" placeholder="Optional project code">
+                    </label>
+
+                    {{-- Project Manager --}}
+                    <label class="flex flex-col text-xs">
+                        <span class="font-semibold text-slate-700 mb-1">Project Manager</span>
+                        <select name="project_manager_id" class="form-select">
+                            <option value="">— Select PM —</option>
+                            @foreach($projectManagers as $pm)
+                                <option value="{{ $pm->id }}">{{ $pm->name }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+
+                    {{-- Status --}}
+                    <label class="flex flex-col text-xs">
+                        <span class="font-semibold text-slate-700 mb-1">Status</span>
+                        <select name="status" class="form-select">
+                            <option value="planning">Planning</option>
+                            <option value="ongoing">Ongoing</option>
+                            <option value="paused">Paused</option>
+                            <option value="completed">Completed</option>
+                            <option value="canceled">Canceled</option>
+                        </select>
+                    </label>
+
+                    {{-- Start Date --}}
+                    <label class="flex flex-col text-xs">
+                        <span class="font-semibold text-slate-700 mb-1">Start Date</span>
+                        <input type="date" name="start_date" class="form-input">
+                    </label>
+
+                    {{-- Deadline --}}
+                    <label class="flex flex-col text-xs">
+                        <span class="font-semibold text-slate-700 mb-1">Deadline</span>
+                        <input type="date" name="deadline" class="form-input">
+                    </label>
+
+                    {{-- Total Price --}}
+                    <label class="flex flex-col text-xs">
+                        <span class="font-semibold text-slate-700 mb-1">Total Price</span>
+                        <input type="text" name="total_price" class="form-input price-input" placeholder="₱0.00">
+                    </label>
+
+                    {{-- Client Downpayment --}}
+                    <label class="flex flex-col text-xs">
+                        <span class="font-semibold text-slate-700 mb-1">Client Downpayment</span>
+                        <input type="text" name="client_paid" class="form-input price-input" placeholder="₱0.00">
+                    </label>
+
+                    {{-- Total Expenses --}}
+                    <label class="flex flex-col text-xs">
+                        <span class="font-semibold text-slate-700 mb-1">Total Expenses</span>
+                        <input type="text" name="total_expenses" class="form-input price-input" placeholder="₱0.00">
+                    </label>
+
+                    {{-- Downpayment Receipt --}}
+                    <label class="flex flex-col text-xs">
+                        <span class="font-semibold text-slate-700 mb-1">Downpayment Receipt</span>
+                        <input type="file" name="downpayment_receipt" class="form-input">
+                        <span class="text-[10px] text-slate-400 mt-1">Optional — image or PDF of initial payment.</span>
+                    </label>
+
+                    {{-- Full Payment Receipt --}}
+                    <label class="flex flex-col text-xs">
+                        <span class="font-semibold text-slate-700 mb-1">Full Payment Receipt</span>
+                        <input type="file" name="fullpayment_receipt" class="form-input">
+                        <span class="text-[10px] text-slate-400 mt-1">Optional — image or PDF when fully paid.</span>
+                    </label>
+                </div>
+
+                {{-- Description --}}
+                <label class="flex flex-col text-xs mt-3">
+                    <span class="font-semibold text-slate-700 mb-1">Description</span>
+                    <textarea name="description"
+                              class="form-textarea w-full"
+                              rows="3"
+                              placeholder="Short description / notes about this project"></textarea>
+                </label>
+
+                {{-- Tasks --}}
+                <div class="mt-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-slate-700">Tasks (optional)</span>
+                        <span class="text-[11px] text-slate-400">Use this to create initial tasks for this project.</span>
+                    </div>
+
+                    <div id="tasks-container" class="space-y-2">
+                        <div class="task-row grid grid-cols-1 md:grid-cols-4 gap-2">
+                            <label class="flex flex-col text-xs">
+                                <span class="mb-1">Task Name</span>
+                                <input type="text" name="tasks[0][name]" placeholder="Task Name" class="form-input">
+                            </label>
+
+                            <label class="flex flex-col text-xs">
+                                <span class="mb-1">Assign To</span>
+                                <select name="tasks[0][assigned_to]" class="form-select">
+                                    <option value="">— Assign To —</option>
+                                    @foreach($projectManagers as $u)
+                                        <option value="{{ $u->id }}">{{ $u->name }}</option>
+                                    @endforeach
+                                </select>
+                            </label>
+
+                            <label class="flex flex-col text-xs">
+                                <span class="mb-1">Due Date</span>
+                                <input type="date" name="tasks[0][due_date]" class="form-input">
+                            </label>
+
+                            <label class="flex flex-col text-xs">
+                                <span class="mb-1">Priority</span>
+                                <select name="tasks[0][priority]" class="form-select">
+                                    <option value="low">Low</option>
+                                    <option value="medium">Medium</option>
+                                    <option value="high">High</option>
+                                    <option value="urgent">Urgent</option>
+                                </select>
+                            </label>
+                        </div>
+                    </div>
+
+                    <button type="button" id="add-task-btn" class="btn bg-primary text-white mt-2">
+                        + Add Another Task
                     </button>
                 </div>
 
-                <form id="project-delete-form" method="POST" class="px-5 py-4 space-y-4">
-                    @csrf
-                    @method('DELETE')
-
-                    <p class="text-xs md:text-sm text-slate-700 dark:text-slate-200">
-                        Are you sure you want to delete this project:
-                        <span id="delete-label" class="font-semibold"></span> ?
-                        This action cannot be undone.
-                    </p>
-
-                    <div class="flex justify-end gap-2 pt-2 border-t dark:border-slate-700 mt-2">
-                        <button type="button"
-                                class="btn bg-slate-100 text-slate-700 text-xs"
-                                data-modal-close="project-delete-modal">
-                            Cancel
-                        </button>
-                        <button type="submit"
-                                class="btn bg-danger text-white text-xs">
-                            Delete
-                        </button>
-                    </div>
-                </form>
-            </div>
+                <div class="flex justify-end gap-2 mt-4">
+                    <button type="button" class="btn bg-gray-200" onclick="closeModal('project-modal')">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn bg-primary text-white">
+                        Save Project
+                    </button>
+                </div>
+            </form>
         </div>
+    </div>
 
-    </main>
+    {{-- Delete Modal --}}
+    <div id="project-delete-modal" class="fixed inset-0 hidden z-50 flex items-center justify-center bg-black/40">
+        <div class="bg-white rounded-xl w-full max-w-md p-5">
+            <h3 class="text-lg font-semibold mb-3">Confirm Delete</h3>
+            <p class="text-sm text-gray-700 mb-4">
+                Are you sure you want to delete <span id="delete-label" class="font-semibold"></span>?
+            </p>
+            <form id="delete-form" method="POST" action="">
+                @csrf
+                @method('DELETE')
+                <div class="flex justify-end gap-2">
+                    <button type="button" class="btn bg-gray-200" onclick="closeModal('project-delete-modal')">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn bg-danger text-white">
+                        Delete
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
-    {{-- SIMPLE MODAL JS (NO DEPENDENCY) --}}
-    <script>
-        function openModal(id) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            el.classList.remove('hidden');
-            el.classList.add('flex');
-        }
+</main>
 
-        function closeModal(id) {
-            const el = document.getElementById(id);
-            if (!el) return;
-            el.classList.add('hidden');
-            el.classList.remove('flex');
-        }
+<script>
+function openModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('hidden');
+    el.classList.add('flex');
+}
 
-        document.addEventListener('DOMContentLoaded', function () {
-            // OPEN buttons
-            document.querySelectorAll('[data-modal-open]').forEach(btn => {
-                btn.addEventListener('click', function () {
-                    const target = this.getAttribute('data-modal-open');
+function closeModal(id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.add('hidden');
+    el.classList.remove('flex');
+}
 
-                    // CREATE / EDIT modal
-                    if (target === 'project-modal') {
-                        const mode = this.getAttribute('data-mode') || 'create';
-                        const form = document.getElementById('project-form');
-                        const methodHidden = document.getElementById('project-form-method');
-                        const title = document.getElementById('project-modal-title');
-                        const submit = document.getElementById('project-modal-submit');
+document.addEventListener('DOMContentLoaded', function () {
 
-                        // reset inputs
-                        form.reset();
-                        document.getElementById('project-manager').value = '';
-                        document.getElementById('project-status').value = 'planning';
+    let taskIndex = 1;
 
-                        if (mode === 'edit') {
-                            title.textContent = 'Edit Project';
-                            submit.textContent = 'Update Project';
+    function resetTasks(container) {
+        container.innerHTML = `
+            <div class="task-row grid grid-cols-1 md:grid-cols-4 gap-2">
+                <label class="flex flex-col text-xs">
+                    <span class="mb-1">Task Name</span>
+                    <input type="text" name="tasks[0][name]" placeholder="Task Name" class="form-input">
+                </label>
 
-                            const updateUrl = this.getAttribute('data-update-url');
-                            form.action = updateUrl;
-                            methodHidden.value = 'PUT';
+                <label class="flex flex-col text-xs">
+                    <span class="mb-1">Assign To</span>
+                    <select name="tasks[0][assigned_to]" class="form-select">
+                        <option value="">— Assign To —</option>
+                        @foreach($projectManagers as $u)
+                            <option value="{{ $u->id }}">{{ $u->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
 
-                            // set values
-                            document.getElementById('project-name').value        = this.getAttribute('data-name') || '';
-                            document.getElementById('project-code').value        = this.getAttribute('data-code') || '';
-                            document.getElementById('project-manager').value     = this.getAttribute('data-manager-id') || '';
-                            document.getElementById('project-status').value      = this.getAttribute('data-status') || 'planning';
-                            document.getElementById('project-price').value       = this.getAttribute('data-price') || '';
-                            document.getElementById('project-paid').value        = this.getAttribute('data-paid') || '';
-                            document.getElementById('project-expenses').value    = this.getAttribute('data-expenses') || '';
-                            document.getElementById('project-start').value       = this.getAttribute('data-start') || '';
-                            document.getElementById('project-deadline').value    = this.getAttribute('data-deadline') || '';
-                            document.getElementById('project-description').value = this.getAttribute('data-description') || '';
-                        } else {
-                            title.textContent = 'Add Project';
-                            submit.textContent = 'Save Project';
+                <label class="flex flex-col text-xs">
+                    <span class="mb-1">Due Date</span>
+                    <input type="date" name="tasks[0][due_date]" class="form-input">
+                </label>
 
-                            form.action = "{{ route('admin.projects.store') }}";
-                            methodHidden.value = 'POST';
-                        }
+                <label class="flex flex-col text-xs">
+                    <span class="mb-1">Priority</span>
+                    <select name="tasks[0][priority]" class="form-select">
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="urgent">Urgent</option>
+                    </select>
+                </label>
+            </div>
+        `;
+        taskIndex = 1;
+    }
 
-                        openModal('project-modal');
-                    }
+    // Add new task row
+    const addTaskBtn = document.getElementById('add-task-btn');
+    if (addTaskBtn) {
+        addTaskBtn.addEventListener('click', function () {
+            const container = document.getElementById('tasks-container');
+            const template  = container.querySelector('.task-row').cloneNode(true);
 
-                    // VIEW modal
-                    if (target === 'project-view-modal') {
-                        document.getElementById('view-name').textContent        = this.getAttribute('data-view-name') || '';
-                        document.getElementById('view-code').textContent        = this.getAttribute('data-view-code') || '—';
-                        document.getElementById('view-manager').textContent     = this.getAttribute('data-view-manager') || 'Unassigned';
-                        document.getElementById('view-status').textContent      = (this.getAttribute('data-view-status') || '').toUpperCase();
-                        document.getElementById('view-price').textContent       = this.getAttribute('data-view-price') || '0.00';
-                        document.getElementById('view-paid').textContent        = this.getAttribute('data-view-paid') || '0.00';
-                        document.getElementById('view-remaining').textContent   = this.getAttribute('data-view-remaining') || '0.00';
-                        document.getElementById('view-created').textContent     = this.getAttribute('data-view-created') || '';
-                        document.getElementById('view-start').textContent       = this.getAttribute('data-view-start') || '—';
-                        document.getElementById('view-deadline').textContent    = this.getAttribute('data-view-deadline') || '—';
-                        document.getElementById('view-description').textContent = this.getAttribute('data-view-description') || '';
-
-                        const dpUrl = this.getAttribute('data-view-downpayment-url') || '';
-                        const fpUrl = this.getAttribute('data-view-fullpayment-url') || '';
-
-                        const dpLink   = document.getElementById('view-downpayment-link');
-                        const fpLink   = document.getElementById('view-fullpayment-link');
-                        const dpWrap   = document.getElementById('view-downpayment-wrapper');
-                        const fpWrap   = document.getElementById('view-fullpayment-wrapper');
-                        const dpImg    = document.getElementById('view-downpayment-img');
-                        const fpImg    = document.getElementById('view-fullpayment-img');
-
-                        // Downpayment
-                        if (dpUrl) {
-                            dpLink.href = dpUrl;
-                            dpLink.classList.remove('hidden');
-
-                            dpImg.src = dpUrl;
-                            dpWrap.classList.remove('hidden');
-                        } else {
-                            dpLink.classList.add('hidden');
-                            dpWrap.classList.add('hidden');
-                            dpImg.removeAttribute('src');
-                        }
-
-                        // Full payment
-                        if (fpUrl) {
-                            fpLink.href = fpUrl;
-                            fpLink.classList.remove('hidden');
-
-                            fpImg.src = fpUrl;
-                            fpWrap.classList.remove('hidden');
-                        } else {
-                            fpLink.classList.add('hidden');
-                            fpWrap.classList.add('hidden');
-                            fpImg.removeAttribute('src');
-                        }
-
-                        openModal('project-view-modal');
-                    }
-
-                    // DELETE modal
-                    if (target === 'project-delete-modal') {
-                        const url   = this.getAttribute('data-delete-url');
-                        const label = this.getAttribute('data-delete-label') || '';
-                        const form  = document.getElementById('project-delete-form');
-
-                        form.action = url;
-                        document.getElementById('delete-label').textContent = label;
-
-                        openModal('project-delete-modal');
-                    }
-                });
+            template.querySelectorAll('input, select').forEach(el => {
+                const name = el.getAttribute('name');
+                el.setAttribute('name', name.replace(/\d+/, taskIndex));
+                el.value = '';
             });
 
-            // CLOSE buttons
-            document.querySelectorAll('[data-modal-close]').forEach(btn => {
-                btn.addEventListener('click', function () {
-                    const target = this.getAttribute('data-modal-close');
-                    closeModal(target);
-                });
-            });
+            container.appendChild(template);
+            taskIndex++;
+        });
+    }
 
-            // Fix method spoofing on submit (for edit)
-            const projectForm = document.getElementById('project-form');
-            projectForm.addEventListener('submit', function () {
-                const methodHidden = document.getElementById('project-form-method').value;
-                // remove existing _method
-                this.querySelectorAll('input[name="_method"]').forEach(el => el.remove());
-                if (methodHidden === 'PUT') {
-                    const m = document.createElement('input');
-                    m.type = 'hidden';
-                    m.name = '_method';
-                    m.value = 'PUT';
-                    this.appendChild(m);
+    // 💰 Auto-format ₱ + comma while typing
+    const priceInputs = document.querySelectorAll('.price-input');
+    priceInputs.forEach(input => {
+        input.addEventListener('input', function () {
+            // remove non-digits
+            let raw = this.value.replace(/[^\d]/g, '');
+
+            if (!raw) {
+                this.value = '';
+                return;
+            }
+
+            const num = parseInt(raw, 10);
+            // format with peso + commas
+            this.value = '₱' + num.toLocaleString('en-PH');
+        });
+    });
+
+    // Open modals
+    document.querySelectorAll('[data-modal-open]').forEach(btn => {
+        btn.addEventListener('click', function () {
+            const target = this.getAttribute('data-modal-open');
+            const mode   = this.getAttribute('data-mode') || 'create';
+
+            // DELETE MODAL
+            if (target === 'project-delete-modal') {
+                const url   = this.getAttribute('data-delete-url');
+                const label = this.getAttribute('data-delete-label') || '';
+
+                const form = document.getElementById('delete-form');
+                form.action = url;
+                document.getElementById('delete-label').textContent = label;
+
+                openModal('project-delete-modal');
+                return;
+            }
+
+            // CREATE / EDIT MODAL
+            if (target === 'project-modal') {
+                const form      = document.getElementById('project-form');
+                const methodEl  = document.getElementById('form-method');
+                const titleEl   = document.getElementById('project-modal-title');
+                const container = document.getElementById('tasks-container');
+
+                if (mode === 'create') {
+                    // Create mode
+                    form.action         = "{{ route('admin.projects.store') }}";
+                    methodEl.value      = 'POST';
+                    titleEl.textContent = 'Add Project';
+                    form.reset();
+                    resetTasks(container);
+
+                } else if (mode === 'edit') {
+                    // Edit mode
+                    const project = JSON.parse(this.dataset.project);
+
+                    form.action         = "{{ url('admin/projects') }}/" + project.id;
+                    methodEl.value      = 'PUT';
+                    titleEl.textContent = 'Edit Project';
+
+                    // Fill fields
+                    form.querySelector('[name=name]').value               = project.name ?? '';
+                    form.querySelector('[name=code]').value               = project.code ?? '';
+                    form.querySelector('[name=project_manager_id]').value = project.project_manager_id ?? '';
+                    form.querySelector('[name=status]').value             = project.status ?? 'planning';
+
+                    // ✅ Dates: force YYYY-MM-DD only (strip time part if present)
+                    const startRaw    = project.start_date || '';
+                    const deadlineRaw = project.deadline || '';
+
+                    const startDate    = startRaw ? startRaw.substring(0, 10) : '';
+                    const deadlineDate = deadlineRaw ? deadlineRaw.substring(0, 10) : '';
+
+                    form.querySelector('[name=start_date]').value = startDate;
+                    form.querySelector('[name=deadline]').value   = deadlineDate;
+
+                    const priceField   = form.querySelector('[name=total_price]');
+                    const paidField    = form.querySelector('[name=client_paid]');
+                    const expenseField = form.querySelector('[name=total_expenses]');
+
+                    priceField.value   = project.total_price    != null ? '₱' + Number(project.total_price).toLocaleString('en-PH') : '';
+                    paidField.value    = project.client_paid    != null ? '₱' + Number(project.client_paid).toLocaleString('en-PH') : '';
+                    expenseField.value = project.total_expenses != null ? '₱' + Number(project.total_expenses).toLocaleString('en-PH') : '';
+
+                    form.querySelector('[name=description]').value = project.description ?? '';
+
+                    resetTasks(container);
                 }
+
+                openModal('project-modal');
+            }
+        });
+    });
+
+    // Method spoofing sa submit (for PUT) + linis ng ₱ at comma
+    const projectForm = document.getElementById('project-form');
+    if (projectForm) {
+        projectForm.addEventListener('submit', function () {
+            const methodValue = document.getElementById('form-method').value;
+
+            // remove existing _method
+            this.querySelectorAll('input[name="_method"]').forEach(el => el.remove());
+
+            if (methodValue === 'PUT') {
+                const m = document.createElement('input');
+                m.type  = 'hidden';
+                m.name  = '_method';
+                m.value = 'PUT';
+                this.appendChild(m);
+            }
+
+            // strip ₱ and commas before send to backend
+            const priceFields = this.querySelectorAll('.price-input');
+            priceFields.forEach(input => {
+                input.value = input.value.replace(/[₱,]/g, '');
             });
         });
-    </script>
+    }
+});
+</script>
 
 </x-dashlayout>

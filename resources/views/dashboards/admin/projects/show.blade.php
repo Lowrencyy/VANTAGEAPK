@@ -342,32 +342,24 @@
 <div class="mt-2 pl-3 border-l border-dashed border-slate-300 space-y-1">
     <p class="text-[11px] font-semibold text-slate-600">Checklist</p>
 
-    @forelse($task->items as $item)
-        <div class="flex items-center justify-between text-[11px]">
-            <span>{{ $item->title }}</span>
-            <form method="POST" action="{{ route('admin.tasks.items.destroy', $item) }}">
-                @csrf
-                @method('DELETE')
-                <button class="text-red-500 hover:underline text-[10px]">
-                    Remove
-                </button>
-            </form>
-        </div>
+    @forelse($project->tasks as $task)
+        @forelse($task->items as $item)
+            <div class="flex items-center justify-between text-[11px]">
+                <span>{{ $item->title }}</span>
+                <form method="POST" action="{{ route('admin.tasks.items.destroy', $item) }}">
+                    @csrf
+                    @method('DELETE')
+                    <button class="text-red-500 hover:underline text-[10px]">
+                        Remove
+                    </button>
+                </form>
+            </div>
+        @empty
+            <p class="text-[10px] text-slate-400 italic">No checklist items for task: {{ $task->name }}</p>
+        @endforelse
     @empty
-        <p class="text-[11px] text-slate-400">No checklist items yet.</p>
+        <p class="text-[10px] text-slate-400 italic">No tasks found for this project.</p>
     @endforelse
-
-    <form method="POST" action="{{ route('admin.tasks.items.store', $task) }}" class="flex items-center gap-2 mt-2">
-        @csrf
-        <input type="text"
-               name="title"
-               class="form-input form-input-sm text-[11px] flex-1"
-               placeholder="Add checklist item..."
-               required>
-        <button type="submit" class="btn btn-sm bg-primary text-white text-[11px] px-2 py-1">
-            Add
-        </button>
-    </form>
 </div>
 
 
