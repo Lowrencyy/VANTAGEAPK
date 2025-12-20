@@ -20,62 +20,58 @@ class TaskController extends Controller
     /**
      * Employee dashboard: My Tasks Today card + checklist
      */
-  public function index(Request $request)
-{
-    $user = Auth::user();
+    public function index(Request $request)
+    {
+        $user = Auth::user();
 
- 
-    $baseQuery = Task::with(['project', 'assignedTo', 'createdBy'])
-        ->where('assigned_to_id', $user->id)
-        ->orderByRaw("FIELD(status, 'pending','in_progress','in_review','completed')")
-        ->orderBy('due_date')
-        ->orderBy('created_at', 'desc');
+        $baseQuery = Task::with(['project', 'assignedTo', 'createdBy'])
+            ->where('assigned_to_id', $user->id)
+            ->orderByRaw("FIELD(status, 'pending','in_progress','in_review','completed')")
+            ->orderBy('due_date')
+            ->orderBy('created_at', 'desc');
 
-    $activeTasks = $baseQuery->get();
+        $activeTasks = $baseQuery->get();
 
-    // Selected task via ?task_id=...
-    $selectedTaskId = $request->query('task_id');
+        // Selected task via ?task_id=...
+        $selectedTaskId = $request->query('task_id');
 
-    if (!$selectedTaskId && $activeTasks->isNotEmpty()) {
-        // default: first task in the list
-        $selectedTaskId = $activeTasks->first()->id;
+        if (!$selectedTaskId && $activeTasks->isNotEmpty()) {
+            $selectedTaskId = $activeTasks->first()->id;
+        }
+
+        $selectedTask = $activeTasks->firstWhere('id', $selectedTaskId);
+
+        // ✅ load checklist only for selected task
+        if ($selectedTask) {
+            $selectedTask->loadMissing('items');
+
+            $totalItems     = $selectedTask->items->count();
+            $completedItems = $selectedTask->items->where('is_completed', true)->count();
+        } else {
+            $totalItems     = 0;
+            $completedItems = 0;
+        }
+
+        $percent = $totalItems > 0
+            ? (int) round(($completedItems / $totalItems) * 100)
+            : 0;
+
+        $summary = [
+            'completed_items' => $completedItems,
+            'total_items'     => $totalItems,
+            'percent'         => $percent,
+            'task_count'      => $activeTasks->count(),
+        ];
+
+        $tasks = $activeTasks;
+
+        return view('dashboards.employee.index', [
+            'tasks'        => $tasks,
+            'activeTasks'  => $activeTasks,
+            'selectedTask' => $selectedTask,
+            'summary'      => $summary,
+        ]);
     }
-
-    $selectedTask = $activeTasks->firstWhere('id', $selectedTaskId);
-
-    // ✅ DITO LANG tayo maglo-load ng checklist items
-    if ($selectedTask) {
-        $selectedTask->loadMissing('items');
-
-        $totalItems     = $selectedTask->items->count();
-        $completedItems = $selectedTask->items->where('is_completed', true)->count();
-    } else {
-        $totalItems     = 0;
-        $completedItems = 0;
-    }
-
-    $percent = $totalItems > 0
-        ? (int) round(($completedItems / $totalItems) * 100)
-        : 0;
-
-    $summary = [
-        'completed_items' => $completedItems,
-        'total_items'     => $totalItems,
-        'percent'         => $percent,
-        'task_count'      => $activeTasks->count(),
-    ];
-
-    // Kung may iba ka pang gamit sa $tasks sa view
-    $tasks = $activeTasks;
-
-    return view('dashboards.employee.index', [
-        'tasks'        => $tasks,
-        'activeTasks'  => $activeTasks,
-        'selectedTask' => $selectedTask,
-        'summary'      => $summary,
-    ]);
-}
-
 
     /**
      * Employee accepts a task → pending → in_progress
@@ -84,6 +80,7 @@ class TaskController extends Controller
      */
     public function accept(Task $task)
     {
+        // safety: only assigned employee can accept
         if ($task->assigned_to_id !== Auth::id()) {
             abort(403, 'You are not allowed to modify this task.');
         }
@@ -92,9 +89,25 @@ class TaskController extends Controller
             return back()->with('info', 'Only pending tasks can be accepted.');
         }
 
-        $task->status   = 'in_progress';
+        $task->status = 'in_progress';
+
+        // ✅ save accepted date once
+        if (!$task->accepted_at) {
+            $task->accepted_at = now();
+        }
+
+        // ✅ optional: you can also treat accept as "start"
+        if (!$task->started_at) {
+            $task->started_at = now();
+        }
+
         $task->progress = $task->progress ?? 0;
         $task->save();
+
+        // optional: update project progress stats
+        if ($task->project) {
+            $this->taskService->recalcProjectProgress($task->project);
+        }
 
         return back()->with('success', 'Task accepted. You can now work on the checklist.');
     }
@@ -104,53 +117,61 @@ class TaskController extends Controller
      * Route: POST /employee/tasks/{task}/finish
      * Name: employee.tasks.finish
      */
-    public function finish(Task $task)
-    {
-        if ($task->assigned_to_id !== Auth::id()) {
-            abort(403, 'You are not allowed to modify this task.');
-        }
-
-        if ($task->status !== 'in_progress') {
-            return back()->with('info', 'You can only finish tasks that are in progress.');
-        }
-
-        // Optional: make sure checklist progress is updated using TaskService
-        $this->taskService->recalcTaskProgress($task);
-
-        // Move to in_review for PM/Exec
-        $task->refresh(); // reload latest progress/status
-        $task->status = 'in_review';
-        $task->save();
-
-        // Project progress still only counts 'completed', so no change here yet
-        return back()->with('success', 'Task submitted for review.');
-    }
-
-    public function updateStatus(Request $request, Task $task)
+  public function finish(Task $task)
 {
     if ($task->assigned_to_id !== Auth::id()) {
-        abort(403, 'Unauthorized');
+        abort(403, 'You are not allowed to modify this task.');
     }
 
-    $request->validate([
-        'status' => 'required|in:pending,in_progress,in_review,completed',
-    ]);
-
-    // Employees cannot manually set completed
-    if ($request->status === 'completed') {
-        return back()->with('error', 'Only PM/Executive can mark tasks as completed.');
+    if ($task->status !== 'in_progress') {
+        return back()->with('info', 'You can only finish tasks that are in progress.');
     }
 
-    // Update status
-    $task->status = $request->status;
+    $this->taskService->recalcTaskProgress($task);
 
-    // When switching to in_progress, ensure progress starts from 0
-    if ($request->status === 'in_progress' && $task->progress === null) {
-        $task->progress = 0;
+    // ✅ set finished_at once
+    if (!$task->finished_at) {
+        $task->finished_at = now();
     }
 
+    $task->status = 'in_review';
     $task->save();
 
-    return back()->with('success', 'Task status updated.');
+    return back()->with('success', 'Task submitted for review.');
 }
+
+
+    /**
+     * Optional manual status update (employee side)
+     */
+    public function updateStatus(Request $request, Task $task)
+    {
+        if ($task->assigned_to_id !== Auth::id()) {
+            abort(403, 'Unauthorized');
+        }
+
+        $request->validate([
+            'status' => 'required|in:pending,in_progress,in_review,completed',
+        ]);
+
+        // Employees cannot manually set completed
+        if ($request->status === 'completed') {
+            return back()->with('error', 'Only PM/Executive can mark tasks as completed.');
+        }
+
+        $task->status = $request->status;
+
+        // if moved to in_progress and no progress yet
+        if ($request->status === 'in_progress' && $task->progress === null) {
+            $task->progress = 0;
+        }
+
+        $task->save();
+
+        return back()->with('success', 'Task status updated.');
+    }
+
+    // employee finished task
+
+    
 }

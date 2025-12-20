@@ -101,6 +101,13 @@ class Project extends Model
     return $this->hasMany(Task::class);
 }
 
-
+public function team()
+{
+    return $this->belongsToMany(User::class, 'project_user', 'project_id', 'user_id');
+}
+public function projects()
+{
+    return $this->belongsToMany(Project::class, 'project_user');
+}
 
 }

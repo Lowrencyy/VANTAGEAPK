@@ -1497,551 +1497,141 @@
 
     <!-- ✅ Task Progress Logic + Auto move checked tasks to bottom -->
 <!-- ✅ Task Progress Logic + Auto move checked tasks to bottom + MODAL confirm -->
+
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
-        /* ==========================================================
-         * ✅ TASK WIDGET: progress + reorder + modal confirm
-         * ========================================================== */
-        const taskContainer   = document.getElementById('employee-task-list');
-
-        const summaryText     = document.getElementById('task-summary-text');
-        const summaryPercent  = document.getElementById('task-summary-percent');
-        const summaryBar      = document.getElementById('task-summary-bar');
-        const taskCountLabel  = document.getElementById('task-count-label');
-
-        // 🔔 Modal elements (scoped to My Tasks Today card)
-        const modal           = document.getElementById('task-modal');
-        const modalText       = document.getElementById('task-modal-text');
-        const modalYes        = document.getElementById('task-modal-yes');
-        const modalNo         = document.getElementById('task-modal-no');
-        const modalClose      = document.getElementById('task-modal-close');
-
-        let pendingRow        = null;
-        let pendingCheckbox   = null;
-
-        function getTaskRows() {
-            if (!taskContainer) return [];
-            return Array.from(taskContainer.querySelectorAll('[data-task-row]'));
-        }
-
-        function updateTasks() {
-            if (!taskContainer) return;
-
-            const rows       = getTaskRows();
-            const checkboxes = taskContainer.querySelectorAll('.employee-task-checkbox');
-
-            const total         = checkboxes.length;
-            let completed       = 0;
-            const pendingRows   = [];
-            const completedRows = [];
-
-            rows.forEach(function (row) {
-                const cb    = row.querySelector('.employee-task-checkbox');
-                const title = row.querySelector('.task-title');
-                if (!cb) return;
-
-                if (cb.checked) {
-                    completed++;
-                    row.classList.add('bg-gray-50', 'dark:bg-gray-900/40', 'opacity-80');
-                    if (title) title.classList.add('line-through');
-                    completedRows.push(row);
-                } else {
-                    row.classList.remove('bg-gray-50', 'dark:bg-gray-900/40', 'opacity-80');
-                    if (title) title.classList.remove('line-through');
-                    pendingRows.push(row);
-                }
-            });
-
-            // 🔁 Reorder DOM: pending tasks first, completed tasks at the bottom
-            while (taskContainer.firstChild) {
-                taskContainer.removeChild(taskContainer.firstChild);
-            }
-            pendingRows.forEach(row => taskContainer.appendChild(row));
-            completedRows.forEach(row => taskContainer.appendChild(row));
-
-            const percent = total ? Math.round((completed / total) * 100) : 0;
-
-            if (summaryText) {
-                summaryText.textContent = completed + ' of ' + total + ' tasks completed';
-            }
-            if (summaryPercent) {
-                summaryPercent.textContent = percent + '%';
-            }
-            if (summaryBar) {
-                summaryBar.style.width = percent + '%';
-            }
-            if (taskCountLabel) {
-                taskCountLabel.textContent = total;
-            }
-        }
-
-        function openModal(titleText) {
-            if (!modal || !modalText) return;
-
-            if (titleText) {
-                modalText.textContent =
-                    'You already finished "' + titleText.trim() + '". Mark as completed?';
-            } else {
-                modalText.textContent = 'You already finished this task. Mark as completed?';
-            }
-            modal.classList.remove('hidden');
-        }
-
-        function closeModal() {
-            if (!modal) return;
-            modal.classList.add('hidden');
-            pendingRow      = null;
-            pendingCheckbox = null;
-        }
-
-        // ✅ Attach listeners (with modal confirm + lock after YES)
-        if (taskContainer) {
-            taskContainer.querySelectorAll('.employee-task-checkbox').forEach(function (cb) {
-                const row   = cb.closest('[data-task-row]');
-                const title = row ? row.querySelector('.task-title') : null;
-
-                // Kung pre-checked na sa load, i-lock na agad (ibig sabihin done na sa DB)
-                if (cb.checked) {
-                    cb.disabled = true;
-                    cb.dataset.locked = '1';
-                }
-
-                cb.addEventListener('change', function () {
-                    // Skip kung locked na
-                    if (cb.dataset.locked === '1') return;
-
-                    if (cb.checked) {
-                        // ✅ Show modal, hawakan muna kung aling row/checkbox
-                        pendingRow      = row;
-                        pendingCheckbox = cb;
-                        openModal(title ? title.textContent : null);
-                    } else {
-                        // Kung na-uncheck lang (walang modal scenario)
-                        pendingRow      = null;
-                        pendingCheckbox = null;
-                        updateTasks();
+document.addEventListener('DOMContentLoaded', function () {
+    
+    /* ==========================================================
+     * 🔘 3-DOTS DROPDOWN TOGGLE
+     * ========================================================== */
+    const dropdownToggles = document.querySelectorAll('[data-fc-type="dropdown"]');
+    
+    dropdownToggles.forEach(function(toggle) {
+        toggle.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            const menu = this.nextElementSibling;
+            
+            if (menu && menu.classList.contains('fc-dropdown')) {
+                document.querySelectorAll('.fc-dropdown').forEach(function(otherMenu) {
+                    if (otherMenu !== menu) {
+                        otherMenu.classList.add('hidden');
+                        otherMenu.classList.remove('fc-dropdown-open');
                     }
                 });
-            });
-        }
-
-        // ✅ YES → lock checkbox, reorder, update progress
-        if (modalYes) {
-            modalYes.addEventListener('click', function () {
-                if (pendingCheckbox) {
-                    pendingCheckbox.disabled = true;
-                    pendingCheckbox.dataset.locked = '1';
-                }
-                closeModal();
-                updateTasks();
-            });
-        }
-
-        // ✅ NO → ibalik sa unchecked, walang lock, walang finalize
-        if (modalNo) {
-            modalNo.addEventListener('click', function () {
-                if (pendingCheckbox) {
-                    pendingCheckbox.checked = false;
-                }
-                closeModal();
-                updateTasks();
-            });
-        }
-
-        // ❌ X close behaves same as "No"
-        if (modalClose) {
-            modalClose.addEventListener('click', function () {
-                if (pendingCheckbox) {
-                    pendingCheckbox.checked = false;
-                }
-                closeModal();
-                updateTasks();
-            });
-        }
-
-        // Initial render (para sa pre-checked / existing state)
-        updateTasks();
-
-
-        /* ==========================================================
-         * ⏰ EMPLOYEE TIME + SIGN IN WIDGET
-         * ========================================================== */
-        const timeEl   = document.getElementById('employee-clock-time');
-        const dateEl   = document.getElementById('employee-clock-date');
-        const btn      = document.getElementById('employee-signin-btn');
-        const statusEl = document.getElementById('employee-status-text');
-        const workedEl = document.getElementById('employee-worked-hours');
-
-        let signedIn   = false;
-        let signInTime = null;
-
-        function updateClock() {
-            if (!timeEl || !dateEl) return;
-
-            const now = new Date();
-
-            // Time in Asia/Manila
-            const timeStr = now.toLocaleTimeString('en-PH', {
-                hour: '2-digit',
-                minute: '2-digit',
-                second: '2-digit',
-                hour12: true,
-                timeZone: 'Asia/Manila',
-            });
-
-            const dateStr = now.toLocaleDateString('en-PH', {
-                weekday: 'long',
-                year: 'numeric',
-                month: 'short',
-                day: 'numeric',
-                timeZone: 'Asia/Manila',
-            });
-
-            timeEl.textContent = timeStr;
-            dateEl.textContent = dateStr;
-
-            // Update worked hours (simple calc from signInTime)
-            if (signedIn && signInTime && workedEl) {
-                const nowPH = new Date(
-                    now.toLocaleString('en-US', { timeZone: 'Asia/Manila' })
-                );
-                const diffMs  = nowPH - signInTime;
-                const diffMin = Math.floor(diffMs / 60000);
-                const h       = Math.floor(diffMin / 60);
-                const m       = diffMin % 60;
-                workedEl.textContent = h + 'h ' + (m < 10 ? '0' + m : m) + 'm';
+                
+                menu.classList.toggle('hidden');
+                menu.classList.toggle('fc-dropdown-open');
             }
-        }
-
-        // Initial clock + interval
-        updateClock();
-        setInterval(updateClock, 1000);
-
-        if (btn && statusEl) {
-            btn.addEventListener('click', function () {
-                if (!signedIn) {
-                    // SIGN IN
-                    signedIn = true;
-
-                    // Save sign-in time in Asia/Manila
-                    const nowPHStr = new Date().toLocaleString('en-US', {
-                        timeZone: 'Asia/Manila',
-                    });
-                    signInTime = new Date(nowPHStr);
-
-                    statusEl.innerHTML =
-                        'You are currently <span class="text-emerald-500">signed in</span>.';
-                    btn.textContent = 'Sign Out';
-                    btn.classList.remove('bg-primary');
-                    btn.classList.add('bg-red-500');
-                } else {
-                    // SIGN OUT
-                    signedIn   = false;
-                    signInTime = null;
-
-                    statusEl.innerHTML =
-                        'You are currently <span class="text-red-500">not signed in</span>.';
-                    btn.textContent = 'Sign In';
-                    btn.classList.remove('bg-red-500');
-                    btn.classList.add('bg-primary');
-
-                    if (workedEl) {
-                        workedEl.textContent = '0h 00m';
-                    }
-                }
-            });
-        }
-    });
-
-
-      document.addEventListener('DOMContentLoaded', function () {
-        const filterButtons = document.querySelectorAll('.att-filter-btn');
-        const listContainer = document.getElementById('attendance-list');
-
-        if (!listContainer) return;
-
-        const items = listContainer.querySelectorAll('[data-att-item]');
-        let currentFilter = 'all';
-
-        function applyAttendanceFilter() {
-            items.forEach(function (item) {
-                const status = item.dataset.status; // present | late | absent
-
-                if (currentFilter === 'all' || currentFilter === status) {
-                    item.classList.remove('hidden');
-                } else {
-                    item.classList.add('hidden');
-                }
-            });
-        }
-
-        filterButtons.forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                const selected = this.dataset.filter;
-
-                // Kung same filter ulit ang klinick, balik sa "all"
-                if (currentFilter === selected) {
-                    currentFilter = 'all';
-                } else {
-                    currentFilter = selected;
-                }
-
-                // UI state ng buttons (active ring/bg)
-                filterButtons.forEach(function (b) {
-                    b.classList.remove(
-                        'ring-1',
-                        'ring-primary',
-                        'bg-primary/5',
-                        'dark:bg-primary/15'
-                    );
-                });
-
-                if (currentFilter !== 'all') {
-                    this.classList.add(
-                        'ring-1',
-                        'ring-primary',
-                        'bg-primary/5',
-                        'dark:bg-primary/15'
-                    );
-                }
-
-                applyAttendanceFilter();
-            });
         });
-
-        // Initial render (no filter – show all)
-        applyAttendanceFilter();
     });
-
-      document.addEventListener('DOMContentLoaded', function () {
-        const hrFilterButtons = document.querySelectorAll('.hr-filter-btn');
-        const hrListContainer = document.getElementById('hr-request-list');
-
-        if (!hrListContainer) return;
-
-        const hrItems = hrListContainer.querySelectorAll('[data-hr-item]');
-        let currentHrFilter = 'all';
-
-        function applyHrFilter() {
-            hrItems.forEach(function (item) {
-                const status = item.dataset.status; // pending | approved | rejected
-
-                if (currentHrFilter === 'all' || currentHrFilter === status) {
-                    item.classList.remove('hidden');
-                } else {
-                    item.classList.add('hidden');
-                }
+    
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('[data-fc-type="dropdown"]') && !e.target.closest('.fc-dropdown')) {
+            document.querySelectorAll('.fc-dropdown').forEach(function(menu) {
+                menu.classList.add('hidden');
+                menu.classList.remove('fc-dropdown-open');
             });
         }
-
-        hrFilterButtons.forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                const selected = this.dataset.filter;
-
-                // same click = toggle off (back to all)
-                if (currentHrFilter === selected) {
-                    currentHrFilter = 'all';
-                } else {
-                    currentHrFilter = selected;
-                }
-
-                // UI state for buttons
-                hrFilterButtons.forEach(function (b) {
-                    b.classList.remove(
-                        'ring-1',
-                        'ring-primary',
-                        'bg-primary/5',
-                        'dark:bg-primary/15'
-                    );
-                });
-
-                if (currentHrFilter !== 'all') {
-                    this.classList.add(
-                        'ring-1',
-                        'ring-primary',
-                        'bg-primary/5',
-                        'dark:bg-primary/15'
-                    );
-                }
-
-                applyHrFilter();
-            });
-        });
-
-        // Initial render
-        applyHrFilter();
     });
 
+    /* ==========================================================
+     * ✅ TASK CHECKBOX MODAL CONFIRMATION
+     * ========================================================== */
+    const modal = document.getElementById('task-modal');
+    const modalText = document.getElementById('task-modal-text');
+    const modalYes = document.getElementById('task-modal-yes');
+    const modalNo = document.getElementById('task-modal-no');
+    const modalClose = document.getElementById('task-modal-close');
 
-       document.addEventListener('DOMContentLoaded', function () {
-        // ==========================
-        // HR FILTER
-        // ==========================
-        const hrFilterButtons = document.querySelectorAll('.hr-filter-btn');
-        const hrListContainer = document.getElementById('hr-request-list');
+    let pendingCheckbox = null;
+    let pendingForm = null;
 
-        let currentHrFilter = 'all';
+    function openModal(titleText) {
+        if (!modal || !modalText) return;
 
-        if (hrListContainer) {
-            const hrItems = hrListContainer.querySelectorAll('[data-hr-item]');
+        if (titleText) {
+            modalText.textContent = 'You already finished "' + titleText.trim() + '". Mark as completed?';
+        } else {
+            modalText.textContent = 'You already finished this task. Mark as completed?';
+        }
+        modal.classList.remove('hidden');
+    }
 
-            function applyHrFilter() {
-                hrItems.forEach(function (item) {
-                    const status = item.dataset.status; // pending | approved | rejected
+    function closeModal() {
+        if (!modal) return;
+        modal.classList.add('hidden');
+        pendingCheckbox = null;
+        pendingForm = null;
+    }
 
-                    if (currentHrFilter === 'all' || currentHrFilter === status) {
-                        item.classList.remove('hidden');
-                    } else {
-                        item.classList.add('hidden');
-                    }
-                });
+    // Attach listeners to all task checkboxes
+    const taskCheckboxes = document.querySelectorAll('.employee-task-checkbox');
+    
+    taskCheckboxes.forEach(function(checkbox) {
+        if (checkbox.disabled) return;
+
+        checkbox.addEventListener('change', function(e) {
+            e.preventDefault();
+
+            if (this.checked) {
+                const taskRow = this.closest('[data-task-row]');
+                const titleEl = taskRow ? taskRow.querySelector('h5') : null;
+                const titleText = titleEl ? titleEl.textContent : 'this task';
+                const form = this.closest('form');
+
+                pendingCheckbox = this;
+                pendingForm = form;
+
+                openModal(titleText);
             }
-
-            hrFilterButtons.forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    const selected = this.dataset.filter;
-
-                    // same filter clicked again = reset to ALL
-                    if (currentHrFilter === selected) {
-                        currentHrFilter = 'all';
-                    } else {
-                        currentHrFilter = selected;
-                    }
-
-                    // UI state for buttons
-                    hrFilterButtons.forEach(function (b) {
-                        b.classList.remove(
-                            'ring-1',
-                            'ring-primary',
-                            'bg-primary/5',
-                            'dark:bg-primary/15'
-                        );
-                    });
-
-                    if (currentHrFilter !== 'all') {
-                        this.classList.add(
-                            'ring-1',
-                            'ring-primary',
-                            'bg-primary/5',
-                            'dark:bg-primary/15'
-                        );
-                    }
-
-                    applyHrFilter();
-                });
-            });
-
-            applyHrFilter();
-        }
-
-        // ==========================
-        // HR VIEW DETAILS MODAL
-        // ==========================
-        const hrModal = document.getElementById('hr-request-modal');
-        const hrModalTitle = document.getElementById('hr-modal-title');
-        const hrModalTypePill = document.getElementById('hr-modal-type-pill');
-        const hrModalStatusPill = document.getElementById('hr-modal-status-pill');
-        const hrModalAmountPill = document.getElementById('hr-modal-amount-pill');
-        const hrModalApprovedBy = document.getElementById('hr-modal-approved-by');
-        const hrModalUpdated = document.getElementById('hr-modal-updated');
-        const hrModalNotes = document.getElementById('hr-modal-notes');
-
-        const hrModalClose = document.getElementById('hr-modal-close');
-        const hrModalCloseFooter = document.getElementById('hr-modal-close-footer');
-
-        function setStatusPill(statusText) {
-            // clear classes
-            hrModalStatusPill.className =
-                'inline-flex items-center px-2.5 py-1 rounded-full text-[11px]';
-
-            const base = 'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] ';
-
-            const status = statusText.toLowerCase();
-
-            if (status.includes('pending')) {
-                hrModalStatusPill.className =
-                    base + 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-200';
-            } else if (status.includes('approved')) {
-                hrModalStatusPill.className =
-                    base + 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200';
-            } else if (status.includes('rejected')) {
-                hrModalStatusPill.className =
-                    base + 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-200';
-            } else {
-                hrModalStatusPill.className =
-                    base + 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200';
-            }
-
-            hrModalStatusPill.textContent = 'Status: ' + statusText;
-        }
-
-        function openHrModal(data) {
-            if (!hrModal) return;
-
-            hrModalTitle.textContent = data.title || 'HR Request';
-            hrModalTypePill.textContent = 'Type: ' + (data.type || '—');
-            hrModalAmountPill.textContent = 'Amount: ' + (data.amount || '—');
-
-            setStatusPill(data.status || '—');
-
-            hrModalApprovedBy.innerHTML = data.approvedBy || '—';
-            hrModalUpdated.textContent = data.updated || '—';
-            hrModalNotes.textContent = data.notes || '—';
-
-            hrModal.classList.remove('hidden');
-        }
-
-        function closeHrModal() {
-            if (!hrModal) return;
-            hrModal.classList.add('hidden');
-        }
-
-        // Attach listeners sa lahat ng "View details"
-        document.querySelectorAll('.hr-view-details').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                const data = {
-                    title: this.dataset.title,
-                    type: this.dataset.type,
-                    amount: this.dataset.amount,
-                    status: this.dataset.status,
-                    approvedBy: this.dataset.approvedBy,
-                    updated: this.dataset.updated,
-                    notes: this.dataset.notes,
-                };
-
-                openHrModal(data);
-            });
         });
-
-        if (hrModalClose) {
-            hrModalClose.addEventListener('click', closeHrModal);
-        }
-        if (hrModalCloseFooter) {
-            hrModalCloseFooter.addEventListener('click', closeHrModal);
-        }
-
-        // Optional: close modal when clicking outside panel
-        if (hrModal) {
-            hrModal.addEventListener('click', function (e) {
-                if (e.target === hrModal) {
-                    closeHrModal();
-                }
-            });
-        }
     });
 
-    document.addEventListener('DOMContentLoaded', function () {
-    const timeEl          = document.getElementById('employee-clock-time');
-    const dateEl          = document.getElementById('employee-clock-date');
-    const statusTextEl    = document.getElementById('employee-status-text');
-    const signinInfoEl    = document.getElementById('employee-signin-info');
-    const signinBtn       = document.getElementById('employee-signin-btn');
-    const workedHoursEl   = document.getElementById('employee-worked-hours');
+    // YES button - submit the form
+    if (modalYes) {
+        modalYes.addEventListener('click', function() {
+            if (pendingForm) {
+                pendingForm.submit();
+            }
+            closeModal();
+        });
+    }
 
-    let signedIn   = false;
+    // NO button - uncheck the checkbox
+    if (modalNo) {
+        modalNo.addEventListener('click', function() {
+            if (pendingCheckbox) {
+                pendingCheckbox.checked = false;
+            }
+            closeModal();
+        });
+    }
+
+    // X close button - same as NO
+    if (modalClose) {
+        modalClose.addEventListener('click', function() {
+            if (pendingCheckbox) {
+                pendingCheckbox.checked = false;
+            }
+            closeModal();
+        });
+    }
+
+    /* ==========================================================
+     * ⏰ EMPLOYEE TIME + SIGN IN WIDGET
+     * ========================================================== */
+    const timeEl = document.getElementById('employee-clock-time');
+    const dateEl = document.getElementById('employee-clock-date');
+    const statusTextEl = document.getElementById('employee-status-text');
+    const signinInfoEl = document.getElementById('employee-signin-info');
+    const signinBtn = document.getElementById('employee-signin-btn');
+    const workedHoursEl = document.getElementById('employee-worked-hours');
+
+    let signedIn = false;
     let signedInAt = null;
 
-    // ⏰ update digital time + date
     function updateClock() {
         const now = new Date();
 
@@ -2062,12 +1652,11 @@
         if (timeEl) timeEl.textContent = timeStr;
         if (dateEl) dateEl.textContent = dateStr;
 
-        // worked hours kung naka-sign in
         if (signedIn && signedInAt && workedHoursEl) {
-            const diffMs       = now - signedInAt;
+            const diffMs = now - signedInAt;
             const totalMinutes = Math.floor(diffMs / 60000);
-            const hours        = Math.floor(totalMinutes / 60);
-            const minutes      = totalMinutes % 60;
+            const hours = Math.floor(totalMinutes / 60);
+            const minutes = totalMinutes % 60;
             workedHoursEl.textContent = `${hours}h ${String(minutes).padStart(2,'0')}m`;
         }
     }
@@ -2075,7 +1664,6 @@
     updateClock();
     setInterval(updateClock, 1000);
 
-    // 🔁 sign in / sign out toggle
     if (signinBtn) {
         signinBtn.addEventListener('click', function () {
             const now = new Date();
@@ -2086,15 +1674,15 @@
             });
 
             if (!signedIn) {
-                // SIGN IN
-                signedIn   = true;
+                signedIn = true;
                 signedInAt = now;
 
-                statusTextEl.innerHTML =
-                    'You are currently <span class="text-emerald-500">signed in</span>.';
-
-                signinInfoEl.textContent =
-                    `Signed in today at ${timeStr}.`;
+                if (statusTextEl) {
+                    statusTextEl.innerHTML = 'You are currently <span class="text-emerald-500">signed in</span>.';
+                }
+                if (signinInfoEl) {
+                    signinInfoEl.textContent = `Signed in today at ${timeStr}.`;
+                }
 
                 signinBtn.textContent = 'Sign Out';
                 signinBtn.classList.remove('bg-primary', 'hover:bg-primary/90');
@@ -2102,18 +1690,193 @@
 
                 if (workedHoursEl) workedHoursEl.textContent = '0h 00m';
             } else {
-                // SIGN OUT
                 signedIn = false;
 
-                statusTextEl.innerHTML =
-                    'You are currently <span class="text-red-500">not signed in</span>.';
-
-                signinInfoEl.textContent =
-                    `Last sign out at ${timeStr}.`;
+                if (statusTextEl) {
+                    statusTextEl.innerHTML = 'You are currently <span class="text-red-500">not signed in</span>.';
+                }
+                if (signinInfoEl) {
+                    signinInfoEl.textContent = `Last sign out at ${timeStr}.`;
+                }
 
                 signinBtn.textContent = 'Sign In';
                 signinBtn.classList.remove('bg-red-500', 'hover:bg-red-600');
                 signinBtn.classList.add('bg-primary', 'hover:bg-primary/90');
+            }
+        });
+    }
+
+    /* ==========================================================
+     * 📋 ATTENDANCE FILTER
+     * ========================================================== */
+    const filterButtons = document.querySelectorAll('.att-filter-btn');
+    const listContainer = document.getElementById('attendance-list');
+
+    if (listContainer) {
+        const items = listContainer.querySelectorAll('[data-att-item]');
+        let currentFilter = 'all';
+
+        function applyAttendanceFilter() {
+            items.forEach(function (item) {
+                const status = item.dataset.status;
+
+                if (currentFilter === 'all' || currentFilter === status) {
+                    item.classList.remove('hidden');
+                } else {
+                    item.classList.add('hidden');
+                }
+            });
+        }
+
+        filterButtons.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const selected = this.dataset.filter;
+
+                if (currentFilter === selected) {
+                    currentFilter = 'all';
+                } else {
+                    currentFilter = selected;
+                }
+
+                filterButtons.forEach(function (b) {
+                    b.classList.remove('ring-1', 'ring-primary', 'bg-primary/5', 'dark:bg-primary/15');
+                });
+
+                if (currentFilter !== 'all') {
+                    this.classList.add('ring-1', 'ring-primary', 'bg-primary/5', 'dark:bg-primary/15');
+                }
+
+                applyAttendanceFilter();
+            });
+        });
+
+        applyAttendanceFilter();
+    }
+
+    /* ==========================================================
+     * 📄 HR REQUEST FILTER & MODAL
+     * ========================================================== */
+    const hrFilterButtons = document.querySelectorAll('.hr-filter-btn');
+    const hrListContainer = document.getElementById('hr-request-list');
+
+    if (hrListContainer) {
+        const hrItems = hrListContainer.querySelectorAll('[data-hr-item]');
+        let currentHrFilter = 'all';
+
+        function applyHrFilter() {
+            hrItems.forEach(function (item) {
+                const status = item.dataset.status;
+
+                if (currentHrFilter === 'all' || currentHrFilter === status) {
+                    item.classList.remove('hidden');
+                } else {
+                    item.classList.add('hidden');
+                }
+            });
+        }
+
+        hrFilterButtons.forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const selected = this.dataset.filter;
+
+                if (currentHrFilter === selected) {
+                    currentHrFilter = 'all';
+                } else {
+                    currentHrFilter = selected;
+                }
+
+                hrFilterButtons.forEach(function (b) {
+                    b.classList.remove('ring-1', 'ring-primary', 'bg-primary/5', 'dark:bg-primary/15');
+                });
+
+                if (currentHrFilter !== 'all') {
+                    this.classList.add('ring-1', 'ring-primary', 'bg-primary/5', 'dark:bg-primary/15');
+                }
+
+                applyHrFilter();
+            });
+        });
+
+        applyHrFilter();
+    }
+
+    // HR VIEW DETAILS MODAL
+    const hrModal = document.getElementById('hr-request-modal');
+    const hrModalTitle = document.getElementById('hr-modal-title');
+    const hrModalTypePill = document.getElementById('hr-modal-type-pill');
+    const hrModalStatusPill = document.getElementById('hr-modal-status-pill');
+    const hrModalAmountPill = document.getElementById('hr-modal-amount-pill');
+    const hrModalApprovedBy = document.getElementById('hr-modal-approved-by');
+    const hrModalUpdated = document.getElementById('hr-modal-updated');
+    const hrModalNotes = document.getElementById('hr-modal-notes');
+    const hrModalClose = document.getElementById('hr-modal-close');
+    const hrModalCloseFooter = document.getElementById('hr-modal-close-footer');
+
+    function setStatusPill(statusText) {
+        const base = 'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] ';
+        const status = statusText.toLowerCase();
+
+        if (status.includes('pending')) {
+            hrModalStatusPill.className = base + 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-200';
+        } else if (status.includes('approved')) {
+            hrModalStatusPill.className = base + 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-200';
+        } else if (status.includes('rejected')) {
+            hrModalStatusPill.className = base + 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-200';
+        } else {
+            hrModalStatusPill.className = base + 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200';
+        }
+
+        hrModalStatusPill.textContent = 'Status: ' + statusText;
+    }
+
+    function openHrModal(data) {
+        if (!hrModal) return;
+
+        hrModalTitle.textContent = data.title || 'HR Request';
+        hrModalTypePill.textContent = 'Type: ' + (data.type || '—');
+        hrModalAmountPill.textContent = 'Amount: ' + (data.amount || '—');
+
+        setStatusPill(data.status || '—');
+
+        hrModalApprovedBy.innerHTML = data.approvedBy || '—';
+        hrModalUpdated.textContent = data.updated || '—';
+        hrModalNotes.textContent = data.notes || '—';
+
+        hrModal.classList.remove('hidden');
+    }
+
+    function closeHrModal() {
+        if (!hrModal) return;
+        hrModal.classList.add('hidden');
+    }
+
+    document.querySelectorAll('.hr-view-details').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const data = {
+                title: this.dataset.title,
+                type: this.dataset.type,
+                amount: this.dataset.amount,
+                status: this.dataset.status,
+                approvedBy: this.dataset.approvedBy,
+                updated: this.dataset.updated,
+                notes: this.dataset.notes,
+            };
+
+            openHrModal(data);
+        });
+    });
+
+    if (hrModalClose) {
+        hrModalClose.addEventListener('click', closeHrModal);
+    }
+    if (hrModalCloseFooter) {
+        hrModalCloseFooter.addEventListener('click', closeHrModal);
+    }
+
+    if (hrModal) {
+        hrModal.addEventListener('click', function (e) {
+            if (e.target === hrModal) {
+                closeHrModal();
             }
         });
     }

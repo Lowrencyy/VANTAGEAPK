@@ -7,20 +7,28 @@ use Illuminate\Database\Eloquent\Model;
 class Task extends Model
 {
     protected $fillable = [
-        'project_id',
-        'assigned_to_id',
-        'created_by_id',
-        'title',
-        'description',
-        'status',
-        'priority',
-        'due_date',
-        'progress',
-    ];
+    'project_id',
+    'assigned_to_id',
+    'created_by',     
+     'finished_at' => 'datetime',
+    'approved_by',  
+    'title',
+    'description',
+    'status',
+    'priority',
+    'due_date',
+    'started_at',     
+    'approved_at',    
+    'progress',
+];
+
 
     protected $casts = [
-        'due_date' => 'date',
-        'progress' => 'integer',
+ 'due_date' => 'date',
+    'started_at' => 'datetime',
+    'approved_at' => 'datetime',
+    'progress' => 'integer',
+      'finished_at' => 'datetime',
     ];
 
     // BELONGS TO PROJECT 
@@ -29,26 +37,31 @@ class Task extends Model
         return $this->belongsTo(Project::class);
     }
 
-    // ASSIGN TABLE
+    // USER ASSIGNED TO TASK
     public function assignedTo()
     {
         return $this->belongsTo(User::class, 'assigned_to_id');
     }
 
-    // DOCUMENTS CREATE BY ADMIN , PM , EXECUTIVE CONNECTION OF TABLE
-    public function createdBy()
+    // TASK CREATOR (ADMIN / PM / EXECUTIVE)
+  public function createdBy()
+{
+    return $this->belongsTo(\App\Models\User::class, 'created_by');
+}
+
+public function approvedBy()
+{
+    return $this->belongsTo(\App\Models\User::class, 'approved_by');
+}
+
+
+
+    // CHECKLIST ITEMS
+    public function items()
     {
-        return $this->belongsTo(User::class, 'created_by_id');
+        return $this->hasMany(TaskItem::class);
     }
 
- public function task()
-{
-    return $this->belongsTo(Task::class);
-}
-
-public function items()
-{
-    return $this->hasMany(\App\Models\TaskItem::class);
-}
-
+    
+    
 }

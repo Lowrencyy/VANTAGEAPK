@@ -27,7 +27,7 @@
                 <!-- Page Title Start -->
                  <!-- dashboard menu title  -->
                 <div class="flex justify-between items-center mb-6">
-                    <h4 class="text-slate-900 dark:text-slate-200 text-lg font-medium">Dashboard</h4>
+                    <h4 class="text-slate-900 dark:text-slate-200 text-lg font-medium">wew</h4>
 
                     <div class="md:flex hidden items-center gap-2.5 text-sm font-semibold">
                         <div class="flex items-center gap-2">
@@ -451,6 +451,8 @@
                     <div>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 mb-1">
                             Monthly Rating
+
+
                         </p>
                         <div class="flex items-baseline gap-1">
                             <span id="kpi-rating"
@@ -570,6 +572,8 @@
                     <!-- 🔥 CUSTOM EMPLOYEE TASK WIDGET -->
                     <!-- ============================= -->
                     <!-- this is the task list   -->
+
+                    
                              <div class="col-span-1">
     <div class="card h-full flex flex-col relative">
         <!-- Header -->

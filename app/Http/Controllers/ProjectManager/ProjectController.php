@@ -49,26 +49,50 @@ class ProjectController extends Controller
         ));
     }
 
-    public function show(Project $project)
-    {
-        $pmId = Auth::id();
+  public function show(Project $project)
+{
+    $pmId = Auth::id();
 
-        // siguraduhin na project ng PM ito
-        if ($project->project_manager_id !== $pmId) {
-            abort(403, 'You are not allowed to view this project.');
-        }
-
-        $project->load(['manager', 'tasks.assignedTo']);
-
-        $assignableUsers = User::whereIn('role', [
-                User::ROLE_EXECUTIVES,
-                User::ROLE_PROJECT_MANAGER,
-                User::ROLE_NORMAL_EMPLOYEE,
-            ])
-            ->orderBy('name')
-            ->get();
-
-        // Reuse admin show page (dito ka nag-a-add ng tasks)
-        return view('dashboards.admin.projects.show', compact('project', 'assignableUsers'));
+    // Ensure project belongs to this PM
+    if ($project->project_manager_id !== $pmId) {
+        abort(403, 'You are not allowed to view this project.');
     }
+
+    // Load relations used by the admin show blade
+    $project->load([
+        'manager',
+        'tasks.items',
+        'tasks.assignedTo',
+        'team',
+    ]);
+
+    // ✅ REQUIRED BY BLADE (THIS WAS MISSING)
+    $teamMembers = $project->team()
+        ->orderBy('name')
+        ->get();
+
+    // Users that can be assigned to tasks (team only)
+    $assignableUsers = $teamMembers;
+
+    // Users that can be added to team (optional but admin blade expects it)
+    $employees = User::whereIn('role', [
+            User::ROLE_EXECUTIVES,
+            User::ROLE_PROJECT_MANAGER,
+            User::ROLE_NORMAL_EMPLOYEE,
+            User::ROLE_HR,
+            User::ROLE_ACCOUNTING,
+        ])
+        ->whereNotIn('id', $teamMembers->pluck('id'))
+        ->orderBy('name')
+        ->get();
+
+    // Reuse admin show page
+    return view('dashboards.admin.projects.show', [
+        'project'         => $project,
+        'teamMembers'     => $teamMembers,   // 🔥 FIX
+        'assignableUsers' => $assignableUsers,
+        'employees'       => $employees,
+    ]);
+}
+
 }

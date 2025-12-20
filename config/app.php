@@ -65,7 +65,8 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+  'timezone' => env('APP_TIMEZONE', 'UTC'),
+
 
     /*
     |--------------------------------------------------------------------------
@@ -77,6 +78,8 @@ return [
     | set to any locale for which you plan to have translation strings.
     |
     */
+
+    
 
     'locale' => env('APP_LOCALE', 'en'),
 

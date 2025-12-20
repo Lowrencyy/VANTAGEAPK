@@ -12,262 +12,193 @@ use Illuminate\Support\Facades\Storage;
 class ProjectController extends Controller
 {
     /**
-     * List projects (Admin / Executive / PM).
+     * List all projects.
      */
     public function index()
     {
         $projects = Project::with('manager')->latest()->paginate(10);
 
-        $currentUser = Auth::user();
-
-        // ✅ HUWAG isama ang ADMIN sa selection ng Project Manager
-        if ($currentUser->role === User::ROLE_ADMIN) {
-            $projectManagers = User::whereIn('role', [
-                    User::ROLE_PROJECT_MANAGER,
-                    User::ROLE_EXECUTIVES,
-                ])
-                ->orderBy('name')
-                ->get();
-        } else {
-            // For other roles, same logic (no ADMIN sa dropdown)
-            $projectManagers = User::whereIn('role', [
-                    User::ROLE_PROJECT_MANAGER,
-                    User::ROLE_EXECUTIVES,
-                ])
-                ->orderBy('name')
-                ->get();
-        }
+        $projectManagers = User::whereIn('role', [
+            User::ROLE_PROJECT_MANAGER,
+            User::ROLE_EXECUTIVES,
+        ])->orderBy('name')->get();
 
         return view('dashboards.admin.projects.index', compact('projects','projectManagers'));
     }
 
     /**
-     * Show project details with tasks and assignable users.
+     * Show project details + tasks + team members.
      */
     public function show(Project $project)
     {
-        $project->load(['manager', 'tasks.assignedTo']);
         $user = Auth::user();
 
-           $project->load([
-        'tasks.items',
-        'tasks.assignedTo',
-    ]);
+        $project->load([
+            'manager',
+            'tasks.items',
+            'tasks.assignedTo',
+            'team'
+        ]);
 
-      // TEAM MEMBERS (Admin + PM + Executives + Normal Employees)
-    $teamMembers = \App\Models\User::whereIn('role', [
-        'ADMIN',
-        'PROJECT_MANAGER',
-        'EXECUTIVES',
-        'NORMAL_EMPLOYEE'
-    ])->orderBy('name')->get();
+        // TEAM MEMBERS ALREADY ADDED
+        $teamMembers = $project->team()->orderBy('name')->get();
 
-    return view('dashboards.admin.projects.show', [
-        'project'      => $project,
-        'teamMembers'  => $teamMembers, // <-- IMPORTANT
-    ]);
-    
+        // USERS AVAILABLE TO BE ADDED TO TEAM
+        $employees = User::whereIn('role', [
+            User::ROLE_NORMAL_EMPLOYEE,
+            User::ROLE_PROJECT_MANAGER,
+            User::ROLE_EXECUTIVES,
+             User::ROLE_EXECUTIVES,
+             USER::ROLE_HR,
+             USER::ROLE_ACCOUNTING,
+        ])
+        ->whereNotIn('id', $teamMembers->pluck('id'))
+        ->orderBy('name')
+        ->get();
 
-        // ✅ HUWAG na nating ipakita ang ADMIN sa assign dropdown kahit ADMIN ang naka-login
-        if ($user->role === User::ROLE_ADMIN) {
-            $assignableUsers = User::whereIn('role', [
-                    User::ROLE_PROJECT_MANAGER,
-                    User::ROLE_EXECUTIVES,
-                    User::ROLE_NORMAL_EMPLOYEE,
-                ])
-                ->orderBy('name')
-                ->get();
+        // USERS WHO CAN BE ASSIGNED TO TASKS (TEAM ONLY)
+        $assignableUsers = $teamMembers;
 
-        } elseif ($user->role === User::ROLE_EXECUTIVES) {
-            $assignableUsers = User::whereIn('role', [
-                    User::ROLE_EXECUTIVES,
-                    User::ROLE_NORMAL_EMPLOYEE,
-                ])
-                ->orderBy('name')
-                ->get();
-
-        } elseif ($user->role === User::ROLE_PROJECT_MANAGER) {
-            $assignableUsers = User::where('role', User::ROLE_NORMAL_EMPLOYEE)
-                ->orderBy('name')
-                ->get();
-
-        } else {
-            $assignableUsers = collect();
-        }
-
-        return view('dashboards.admin.projects.show', compact('project', 'assignableUsers'));
+        return view('dashboards.admin.projects.show', [
+            'project'         => $project,
+            'teamMembers'     => $teamMembers,
+            'employees'       => $employees,
+            'assignableUsers' => $assignableUsers,
+        ]);
     }
 
     /**
-     * Show create project form.
+     * Create project form.
      */
     public function create()
     {
-        $currentUser = Auth::user();
-
-        // ✅ Same rule: wala nang ADMIN sa PM dropdown
-        if ($currentUser->role === User::ROLE_ADMIN) {
-            $projectManagers = User::whereIn('role', [
-                    User::ROLE_PROJECT_MANAGER,
-                    User::ROLE_EXECUTIVES,
-                ])
-                ->orderBy('name')
-                ->get();
-        } else {
-            $projectManagers = User::whereIn('role', [
-                    User::ROLE_PROJECT_MANAGER,
-                    User::ROLE_EXECUTIVES,
-                ])
-                ->orderBy('name')
-                ->get();
-        }
+        $projectManagers = User::whereIn('role', [
+            User::ROLE_PROJECT_MANAGER,
+            User::ROLE_EXECUTIVES,
+        ])
+        ->orderBy('name')->get();
 
         return view('dashboards.admin.projects.create', compact('projectManagers'));
     }
 
     /**
-     * Store a new project.
+     * Store new project.
      */
     public function store(Request $request)
     {
         $data = $request->validate([
-            'name'               => ['required','string','max:255'],
-            'code'               => ['nullable','string','max:100'],
-            'description'        => ['nullable','string'],
-            'project_manager_id' => ['nullable','exists:users,id'],
-            'start_date'         => ['nullable','date'],
-            'deadline'           => ['nullable','date','after_or_equal:start_date'],
-            'status'             => ['nullable','in:planning,ongoing,paused,completed,canceled'],
-            'total_price'        => ['nullable','numeric','min:0'],
-            'total_expenses'     => ['nullable','numeric','min:0'],
-            'client_paid'        => ['nullable','numeric','min:0'],
-            'downpayment_receipt'=> ['nullable','file','max:5120'],
-            'fullpayment_receipt'=> ['nullable','file','max:5120'],
-            'tasks'              => ['nullable','array'],
-            'tasks.*.name'       => ['required_with:tasks','string','max:255'],
-            'tasks.*.assigned_to'=> ['nullable','exists:users,id'],
-            'tasks.*.due_date'   => ['nullable','date'],
-            'tasks.*.priority'   => ['nullable','in:low,medium,high,urgent'],
+            'name'               => 'required|string|max:255',
+            'code'               => 'nullable|string|max:100',
+            'description'        => 'nullable|string',
+            'project_manager_id' => 'nullable|exists:users,id',
+            'start_date'         => 'nullable|date',
+            'deadline'           => 'nullable|date|after_or_equal:start_date',
+            'status'             => 'nullable|string',
+            'total_price'        => 'nullable|numeric|min:0',
+            'total_expenses'     => 'nullable|numeric|min:0',
+            'client_paid'        => 'nullable|numeric|min:0',
         ]);
 
-        // Defaults
-        $data['status']          = $data['status'] ?? 'planning';
-        $data['total_price']     = $data['total_price'] ?? 0;
-        $data['total_expenses']  = $data['total_expenses'] ?? 0;
-        $data['client_paid']     = $data['client_paid'] ?? 0;
-        $data['created_by']      = Auth::id();
-        $data['updated_by']      = Auth::id();
-        $data['progress']        = 0;
+        $data['status'] = $data['status'] ?? 'planning';
+        $data['created_by'] = Auth::id();
+        $data['updated_by'] = Auth::id();
 
-        // Receipts
-        if ($request->hasFile('downpayment_receipt')) {
-            $data['downpayment_receipt_path'] = $request->file('downpayment_receipt')
-                ->store('projects/downpayments','public');
-        }
-        if ($request->hasFile('fullpayment_receipt')) {
-            $data['fullpayment_receipt_path'] = $request->file('fullpayment_receipt')
-                ->store('projects/fullpayments','public');
-        }
-
-        // Create Project
         $project = Project::create($data);
 
-        // Create Tasks
-        if (!empty($data['tasks'])) {
-            foreach ($data['tasks'] as $t) {
-                $project->tasks()->create([
-                    'title'          => $t['name'],
-                    'assigned_to_id' => $t['assigned_to'] ?? null,
-                    'due_date'       => $t['due_date'] ?? null,
-                    'priority'       => $t['priority'] ?? 'medium',
-                    'created_by_id'  => Auth::id(),
-                    'status'         => 'pending',
-                    'progress'       => 0,
-                ]);
-            }
-        }
-
         return redirect()->route('admin.projects.index')
-                         ->with('success','Project created successfully.');
+                         ->with('success','Project created.');
     }
 
     /**
-     * Show edit project form.
-     */
-    public function edit(Project $project)
-    {
-        $currentUser = Auth::user();
-
-        // Again, walang ADMIN sa PM dropdown
-        if ($currentUser->role === User::ROLE_ADMIN) {
-            $projectManagers = User::whereIn('role', [
-                    User::ROLE_PROJECT_MANAGER,
-                    User::ROLE_EXECUTIVES,
-                ])
-                ->orderBy('name')
-                ->get();
-        } else {
-            $projectManagers = User::whereIn('role', [
-                    User::ROLE_PROJECT_MANAGER,
-                    User::ROLE_EXECUTIVES,
-                ])
-                ->orderBy('name')
-                ->get();
-        }
-
-        return view('dashboards.admin.projects.edit', compact('project', 'projectManagers'));
-    }
-
-    /**
-     * Update an existing project.
+     * Update project.
      */
     public function update(Request $request, Project $project)
     {
         $data = $request->validate([
-            'name'                => ['required', 'string', 'max:255'],
-            'code'                => ['nullable', 'string', 'max:100'],
-            'description'         => ['nullable', 'string'],
-            'project_manager_id'  => ['nullable', 'exists:users,id'],
-            'start_date'          => ['nullable', 'date'],
-            'deadline'            => ['nullable', 'date', 'after_or_equal:start_date'],
-            'status'              => ['nullable', 'in:planning,ongoing,paused,completed,canceled'],
-            'total_price'         => ['nullable', 'numeric', 'min:0'],
-            'total_expenses'      => ['nullable', 'numeric', 'min:0'],
-            'client_paid'         => ['nullable', 'numeric', 'min:0'],
-            'progress'            => ['nullable', 'integer', 'min:0', 'max:100'],
-            'downpayment_receipt' => ['nullable', 'file', 'max:5120'],
-            'fullpayment_receipt' => ['nullable', 'file', 'max:5120'],
+            'name'               => 'required|string|max:255',
+            'code'               => 'nullable|string|max:100',
+            'description'        => 'nullable|string',
+            'project_manager_id' => 'nullable|exists:users,id',
+            'start_date'         => 'nullable|date',
+            'deadline'           => 'nullable|date|after_or_equal:start_date',
+            'status'             => 'nullable|string',
+            'total_price'        => 'nullable|numeric|min:0',
+            'total_expenses'     => 'nullable|numeric|min:0',
+            'client_paid'        => 'nullable|numeric|min:0',
+            'progress'           => 'nullable|numeric|min:0|max:100',
         ]);
 
-        $data['progress']   = $data['progress'] ?? $project->progress;
         $data['updated_by'] = Auth::id();
 
-        unset($data['downpayment_receipt'], $data['fullpayment_receipt']);
         $project->update($data);
 
-        return redirect()->route('admin.projects.index')
-                         ->with('success', 'Project updated successfully.');
+        return back()->with('success','Project updated.');
     }
 
     /**
-     * Delete a project.
+     * Delete project.
      */
     public function destroy(Project $project)
     {
-        if ($project->downpayment_receipt_path) {
-            Storage::disk('public')->delete($project->downpayment_receipt_path);
-        }
-
-        if ($project->fullpayment_receipt_path) {
-            Storage::disk('public')->delete($project->fullpayment_receipt_path);
-        }
-
-        Storage::disk('public')->deleteDirectory('projects/' . $project->id);
-
-        $name = $project->name;
+        Storage::disk('public')->deleteDirectory("projects/{$project->id}");
         $project->delete();
 
         return redirect()->route('admin.projects.index')
-                         ->with('success', "Project '{$name}' deleted successfully.");
+                         ->with('success','Project deleted.');
     }
+
+    /**
+     * Add a user to the project team.
+     */
+    public function addTeamMember(Request $request, Project $project)
+    {
+        if (auth()->user()->role === 'PROJECT_MANAGER' &&
+            auth()->id() !== $project->project_manager_id) {
+            abort(403, 'Not allowed.');
+        }
+
+        $request->validate([
+            'user_id' => 'required|exists:users,id',
+        ]);
+
+        if ($project->team()->where('user_id', $request->user_id)->exists()) {
+            return back()->with('info','User already added.');
+        }
+
+        $project->team()->attach($request->user_id);
+
+        return back()->with('success','Member added.');
+    }
+
+    /**
+     * Remove team member.
+     */
+    public function removeTeamMember(Project $project, User $user)
+    {
+        if (auth()->user()->role === 'PROJECT_MANAGER' &&
+            auth()->id() !== $project->project_manager_id) {
+            abort(403, 'Not allowed.');
+        }
+
+        $project->team()->detach($user->id);
+
+        return back()->with('success','Member removed.');
+    }
+
+    public function approve(Task $task)
+{
+    $task->update([
+        'status'      => 'completed',
+        'progress'    => 100,
+        'approved_by' => auth()->id(),
+        'approved_at' => now(),
+    ]);
+
+    if ($task->project) {
+        $this->taskService->recalcProjectProgress($task->project);
+    }
+
+    return back()->with('success', 'Task approved and marked as completed!');
+}
+
 }
