@@ -1,5 +1,7 @@
 <x-dashlayout>
 
+    
+
     @if($selectedTask)
     <span class="text-[10px] text-slate-400">
         [debug: {{ $selectedTask->status }}]

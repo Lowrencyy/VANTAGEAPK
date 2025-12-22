@@ -15,90 +15,131 @@ class ProjectTaskController extends Controller
 
     private function taskStatusRules(): string
     {
-        // ✅ urgent is PRIORITY, not STATUS
-        return 'required|in:pending,not_started,in_progress,in_review,completed,reopened';
-    }
-
-    private function syncApproval(Task $task, string $status): void
-    {
-        if ($status === 'completed') {
-            $task->forceFill([
-                'approved_by' => $task->approved_by ?? auth()->id(),
-                'approved_at' => $task->approved_at ?? now(),
-                'progress'    => 100,
-            ])->save();
-
-            return;
-        }
-
-        // optional: clear when not completed
-        if ($task->approved_by) {
-            $task->forceFill([
-                'approved_by' => null,
-                'approved_at' => null,
-            ])->save();
-        }
+        return 'required|in:pending,in_progress,in_review,completed,reassigned,reopened';
     }
 
     // ============================
-    // STORE NEW TASK
+    // CREATE TASK
     // ============================
     public function store(Request $request, Project $project)
     {
         $request->validate([
-            'title'             => 'required|string|max:255',
-            'description'       => 'nullable|string',
-            'assigned_to_id'    => 'nullable|exists:users,id',
-            'priority'          => 'nullable|in:not_priority,priority,urgent',
-            'due_date'          => 'nullable|date',
-            'status'            => $this->taskStatusRules(),
-            'checklist_items'   => 'nullable|array',
-            'checklist_items.*' => 'nullable|string|max:255',
+            'title'          => 'required|string|max:255',
+            'description'    => 'nullable|string',
+            'assigned_to_id' => 'required|exists:users,id',
+            'priority'       => 'nullable|in:not_priority,priority,urgent',
+            'due_date'       => 'nullable|date',
+            'checklist_items'=> 'nullable|array',
         ]);
 
         $task = $project->tasks()->create([
             'title'          => $request->title,
             'description'    => $request->description,
             'assigned_to_id' => $request->assigned_to_id,
-            'created_by'     => auth()->id(),               // ✅ Assigned by
-            'priority'       => $request->priority,
+            'created_by'     => auth()->id(),
+            'priority'       => $request->priority ?? 'not_priority',
             'due_date'       => $request->due_date,
-            'status'         => $request->status ?? 'pending',
+            'status'         => 'pending',
             'progress'       => 0,
         ]);
 
-        // checklist items
-        foreach (($request->checklist_items ?? []) as $title) {
-            if (trim((string) $title) !== '') {
-                $task->items()->create(['title' => $title, 'is_completed' => false]);
+        foreach ($request->checklist_items ?? [] as $title) {
+            if (trim($title)) {
+                $task->items()->create([
+                    'title' => $title,
+                    'is_completed' => false,
+                ]);
+            }
+        }
+
+        $this->taskService->recalcProjectProgress($project);
+
+        return $this->redirectToProjectShow($project)
+            ->with('success', 'Task created and assigned.');
+    }
+
+    // ============================
+    // UPDATE TASK (REASSIGN SAFE)
+    // ============================
+    public function update(Request $request, Task $task)
+    {
+      $request->validate([
+    'title'          => 'required|string|max:255',
+    'description'    => 'nullable|string',
+    'assigned_to_id' => 'nullable|exists:users,id', // ✅ CHANGE to nullable
+    'priority'       => 'nullable|in:not_priority,priority,urgent',
+    'due_date'       => 'nullable|date',
+    'status'         => 'nullable|in:pending,not_started,in_progress,in_review,completed,reassigned,reopened',
+    'reassignment_notes' => 'nullable|string|max:1000', // ✅ ADD THIS
+    'update_checklist' => 'nullable|array',
+    'checklist_completed' => 'nullable|array',
+    'new_checklist' => 'nullable|array',
+]);
+
+    $oldAssignee = $task->assigned_to_id;
+$newAssignee = $request->assigned_to_id ? (int) $request->assigned_to_id : null; // ✅ NULLABLE
+
+$data = [
+    'title'       => $request->title,
+    'description' => $request->description,
+    'priority'    => $request->priority,
+    'due_date'    => $request->due_date,
+];
+
+// 🔁 REAL reassignment (if assignee actually changed)
+if ($oldAssignee != $newAssignee && $task->status !== 'pending') {
+    $data['assigned_to_id']   = $newAssignee;
+    $data['previous_owner_id']= $oldAssignee;
+    $data['reassigned_by_id'] = auth()->id();
+    $data['reassigned_at']    = now();
+    $data['status']           = 'reassigned';
+    $data['reassignment_notes'] = $request->reassignment_notes; // ✅ ADD THIS
+} else {
+    $data['assigned_to_id'] = $newAssignee;
+    
+    if ($request->has('status') && $request->status !== $task->status) {
+        $data['status'] = $request->status;
+    }
+}
+
+        $task->update($data);
+
+        // ✅ UPDATE EXISTING CHECKLIST ITEMS
+        if ($request->has('update_checklist')) {
+            foreach ($request->update_checklist as $itemId => $title) {
+                $item = TaskItem::find($itemId);
+                if ($item && $item->task_id === $task->id) {
+                    $item->update([
+                        'title' => $title,
+                        'is_completed' => isset($request->checklist_completed[$itemId])
+                    ]);
+                }
+            }
+        }
+
+        // ✅ ADD NEW CHECKLIST ITEMS
+        if ($request->has('new_checklist')) {
+            foreach ($request->new_checklist as $title) {
+                if (trim($title)) {
+                    $task->items()->create([
+                        'title' => $title,
+                        'is_completed' => false,
+                    ]);
+                }
             }
         }
 
         $this->taskService->recalcTaskProgress($task);
-        $this->taskService->recalcProjectProgress($project);
+        if ($task->project) {
+            $this->taskService->recalcProjectProgress($task->project);
+        }
 
-       return $this->redirectToProjectShow($project)
-    ->with('success', 'Task created successfully.');
-
+        return $this->redirectToProjectShow($task->project)
+            ->with('success', 'Task updated.');
     }
 
     // ============================
-    // DELETE TASK
-    // ============================
-    public function destroy(Task $task)
-    {
-        $project = $task->project;
-        $task->delete();
-
-        if ($project) $this->taskService->recalcProjectProgress($project);
-
-      return $this->redirectToProjectShow($project)
-    ->with('success', 'Task deleted successfully.');
-
-    }
-
-    // ============================
-    // UPDATE STATUS ONLY
+    // UPDATE STATUS (ADMIN SIDE)
     // ============================
     public function updateStatus(Request $request, Task $task)
     {
@@ -106,19 +147,8 @@ class ProjectTaskController extends Controller
 
         $task->status = $request->status;
 
-        // ✅ Set started_at kapag first time naging in_progress
-if ($request->status === 'in_progress' && !$task->started_at) {
-    $task->started_at = now();
-}
-
-// optional: pag binalik sa pending/not_started, i-clear started_at
-if (in_array($request->status, ['pending', 'not_started']) && $task->started_at) {
-    $task->started_at = null;
-}
-
-
-        if (in_array($request->status, ['pending', 'not_started'])) {
-            $task->progress = 0;
+        if ($request->status === 'in_progress' && !$task->started_at) {
+            $task->started_at = now();
         }
 
         if ($request->status === 'completed') {
@@ -126,65 +156,23 @@ if (in_array($request->status, ['pending', 'not_started']) && $task->started_at)
         }
 
         $task->save();
-        $this->syncApproval($task, $request->status);
 
-        if ($task->project) $this->taskService->recalcProjectProgress($task->project);
+        if ($task->project) {
+            $this->taskService->recalcProjectProgress($task->project);
+        }
 
-      return $this->redirectToProjectShow($task->project)
-    ->with('success', 'Task status updated.');
-
+        return back()->with('success', 'Task status updated.');
     }
 
     // ============================
-    // UPDATE TASK DETAILS + CHECKLIST
-    // ============================
-    public function update(Request $request, Task $task)
-    {
-        $request->validate([
-            'title'          => 'required|string|max:255',
-            'description'    => 'nullable|string',
-            'assigned_to_id' => 'nullable|exists:users,id',
-            'priority'       => 'nullable|in:not_priority,priority,urgent',
-            'due_date'       => 'nullable|date',
-            'status'         => $this->taskStatusRules(),
-        ]);
-
-        $task->update([
-            'title'          => $request->title,
-            'description'    => $request->description,
-            'assigned_to_id' => $request->assigned_to_id,
-            'priority'       => $request->priority,
-            'due_date'       => $request->due_date,
-            'status'         => $request->status,
-        ]);
-
-       $this->syncApproval($task, $request->status);
-
-// ✅ UPDATE CHECKLIST CHECK/UNCHECK (toggle works)
-foreach (($request->checklist_completed ?? []) as $itemId => $val) {
-    TaskItem::whereKey($itemId)
-        ->where('task_id', $task->id)
-        ->update(['is_completed' => (int)$val]); // 0 or 1
-}
-
-// update existing checklist
-foreach (($request->update_checklist ?? []) as $itemId => $title) {
-    TaskItem::whereKey($itemId)->update(['title' => $title]);
-}
-
-        $this->taskService->recalcTaskProgress($task);
-        if ($task->project) $this->taskService->recalcProjectProgress($task->project);
-
-      return $this->redirectToProjectShow($task->project)
-    ->with('success', 'Task updated successfully!');
-
-    }
-
-    // ============================
-    // APPROVE TASK (Admin)
+    // APPROVE
     // ============================
     public function approve(Task $task)
     {
+        if ($task->status !== 'in_review') {
+            return back()->with('error', 'Only tasks in review can be approved.');
+        }
+
         $task->update([
             'status'      => 'completed',
             'progress'    => 100,
@@ -192,24 +180,61 @@ foreach (($request->update_checklist ?? []) as $itemId => $title) {
             'approved_at' => now(),
         ]);
 
-        if ($task->project) $this->taskService->recalcProjectProgress($task->project);
+        $this->taskService->recalcProjectProgress($task->project);
 
-      return $this->redirectToProjectShow($task->project)
-    ->with('success', 'Task approved and marked as completed!');
-
+        return back()->with('success', 'Task approved.');
     }
 
-    private function redirectToProjectShow(Project $project)
+    // ============================
+    // REOPEN
+    // ============================
+public function reopen(Task $task)
 {
-    $role = auth()->user()->role;
+    if ($task->status !== 'completed') {
+        return back()->with('error', 'Only completed tasks can be reopened.');
+    }
 
-    $route = match ($role) {
-        'PROJECT_MANAGER' => 'pm.projects.show',
-        'EXECUTIVES'      => 'executive.projects.show',
-        default           => 'admin.projects.show',
-    };
+    $task->update([
+        'status'         => 'reopened',
+        'reopened_by_id' => auth()->id(),
+        'reopened_at'    => now(),
+        'reopen_notes'   => request('reopen_notes'), // ✅ ADD THIS
+        'progress'       => max(0, $task->progress - 20),
+    ]);
 
-    return redirect()->route($route, $project);
+    return back()->with('success', 'Task reopened.');
 }
+    // ============================
+    // DELETE TASK
+    // ============================
+    public function destroy(Task $task)
+    {
+        $project = $task->project;
 
+        // Delete checklist items first
+        $task->items()->delete();
+
+        // Delete task
+        $task->delete();
+
+        // Recalculate project progress
+        if ($project) {
+            $this->taskService->recalcProjectProgress($project);
+        }
+
+        return $this->redirectToProjectShow($project)
+            ->with('success', 'Task deleted successfully.');
+    }
+
+    // ============================
+    // REDIRECT HELPER
+    // ============================
+    private function redirectToProjectShow(Project $project)
+    {
+        return match (auth()->user()->role) {
+            'PROJECT_MANAGER' => redirect()->route('pm.projects.show', $project),
+            'EXECUTIVES'      => redirect()->route('executive.projects.show', $project),
+            default           => redirect()->route('admin.projects.show', $project),
+        };
+    }
 }

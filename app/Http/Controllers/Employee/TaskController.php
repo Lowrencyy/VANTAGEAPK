@@ -18,160 +18,98 @@ class TaskController extends Controller
     }
 
     /**
-     * Employee dashboard: My Tasks Today card + checklist
+     * EMPLOYEE DASHBOARD
      */
     public function index(Request $request)
     {
         $user = Auth::user();
 
-        $baseQuery = Task::with(['project', 'assignedTo', 'createdBy'])
+        $activeTasks = Task::with([
+                'project',
+                'previousOwner',
+                'reassignedBy',
+                'reopenedBy'
+            ])
             ->where('assigned_to_id', $user->id)
-            ->orderByRaw("FIELD(status, 'pending','in_progress','in_review','completed')")
+            ->whereNotIn('status', ['completed', 'in_review'])
+            ->orderByRaw("FIELD(status,'reassigned','pending','reopened','in_progress')")
             ->orderBy('due_date')
-            ->orderBy('created_at', 'desc');
+            ->orderByDesc('created_at')
+            ->get();
 
-        $activeTasks = $baseQuery->get();
-
-        // Selected task via ?task_id=...
         $selectedTaskId = $request->query('task_id');
+        $selectedTask   = $activeTasks->firstWhere('id', $selectedTaskId)
+            ?? $activeTasks->first();
 
-        if (!$selectedTaskId && $activeTasks->isNotEmpty()) {
-            $selectedTaskId = $activeTasks->first()->id;
-        }
-
-        $selectedTask = $activeTasks->firstWhere('id', $selectedTaskId);
-
-        // ✅ load checklist only for selected task
         if ($selectedTask) {
-            $selectedTask->loadMissing('items');
-
+            $selectedTask->load('items');
             $totalItems     = $selectedTask->items->count();
             $completedItems = $selectedTask->items->where('is_completed', true)->count();
         } else {
-            $totalItems     = 0;
-            $completedItems = 0;
+            $totalItems = $completedItems = 0;
         }
 
         $percent = $totalItems > 0
-            ? (int) round(($completedItems / $totalItems) * 100)
+            ? round(($completedItems / $totalItems) * 100)
             : 0;
 
-        $summary = [
-            'completed_items' => $completedItems,
-            'total_items'     => $totalItems,
-            'percent'         => $percent,
-            'task_count'      => $activeTasks->count(),
-        ];
-
-        $tasks = $activeTasks;
-
         return view('dashboards.employee.index', [
-            'tasks'        => $tasks,
             'activeTasks'  => $activeTasks,
             'selectedTask' => $selectedTask,
-            'summary'      => $summary,
+            'summary'      => [
+                'completed_items' => $completedItems,
+                'total_items'     => $totalItems,
+                'percent'         => $percent,
+                'task_count'      => $activeTasks->count(),
+            ],
         ]);
     }
 
     /**
-     * Employee accepts a task → pending → in_progress
-     * Route: POST /employee/tasks/{task}/accept
-     * Name: employee.tasks.accept
+     * ACCEPT TASK
      */
     public function accept(Task $task)
     {
-        // safety: only assigned employee can accept
-        if ($task->assigned_to_id !== Auth::id()) {
-            abort(403, 'You are not allowed to modify this task.');
+        abort_if($task->assigned_to_id !== Auth::id(), 403);
+
+        if (!in_array($task->status, ['pending','reassigned','reopened'])) {
+            return back()->with('info', 'Task cannot be accepted.');
         }
 
-        if ($task->status !== 'pending') {
-            return back()->with('info', 'Only pending tasks can be accepted.');
-        }
+        $task->update([
+            'status'      => 'in_progress',
+            'accepted_at' => $task->accepted_at ?? now(),
+            'started_at'  => $task->started_at ?? now(),
+            'progress'    => $task->progress ?? 0,
+        ]);
 
-        $task->status = 'in_progress';
-
-        // ✅ save accepted date once
-        if (!$task->accepted_at) {
-            $task->accepted_at = now();
-        }
-
-        // ✅ optional: you can also treat accept as "start"
-        if (!$task->started_at) {
-            $task->started_at = now();
-        }
-
-        $task->progress = $task->progress ?? 0;
-        $task->save();
-
-        // optional: update project progress stats
         if ($task->project) {
             $this->taskService->recalcProjectProgress($task->project);
         }
 
-        return back()->with('success', 'Task accepted. You can now work on the checklist.');
+        return redirect()
+            ->route('dashboard', ['task_id' => $task->id])
+            ->with('success', 'Task accepted.');
     }
 
     /**
-     * Employee marks task as finished → in_progress → in_review
-     * Route: POST /employee/tasks/{task}/finish
-     * Name: employee.tasks.finish
+     * FINISH TASK
      */
-  public function finish(Task $task)
-{
-    if ($task->assigned_to_id !== Auth::id()) {
-        abort(403, 'You are not allowed to modify this task.');
-    }
-
-    if ($task->status !== 'in_progress') {
-        return back()->with('info', 'You can only finish tasks that are in progress.');
-    }
-
-    $this->taskService->recalcTaskProgress($task);
-
-    // ✅ set finished_at once
-    if (!$task->finished_at) {
-        $task->finished_at = now();
-    }
-
-    $task->status = 'in_review';
-    $task->save();
-
-    return back()->with('success', 'Task submitted for review.');
-}
-
-
-    /**
-     * Optional manual status update (employee side)
-     */
-    public function updateStatus(Request $request, Task $task)
+    public function finish(Task $task)
     {
-        if ($task->assigned_to_id !== Auth::id()) {
-            abort(403, 'Unauthorized');
+        abort_if($task->assigned_to_id !== Auth::id(), 403);
+
+        if ($task->status !== 'in_progress') {
+            return back()->with('info', 'Only in-progress tasks can be finished.');
         }
 
-        $request->validate([
-            'status' => 'required|in:pending,in_progress,in_review,completed',
+        $this->taskService->recalcTaskProgress($task);
+
+        $task->update([
+            'status'      => 'in_review',
+            'finished_at' => now(),
         ]);
 
-        // Employees cannot manually set completed
-        if ($request->status === 'completed') {
-            return back()->with('error', 'Only PM/Executive can mark tasks as completed.');
-        }
-
-        $task->status = $request->status;
-
-        // if moved to in_progress and no progress yet
-        if ($request->status === 'in_progress' && $task->progress === null) {
-            $task->progress = 0;
-        }
-
-        $task->save();
-
-        return back()->with('success', 'Task status updated.');
+        return back()->with('success', 'Task submitted for review.');
     }
-
-    // employee finished task
-
-    
 }

@@ -13,27 +13,43 @@ class TaskItemController extends Controller
         protected TaskService $taskService
     ) {}
 
+    /**
+     * ============================
+     * TOGGLE CHECKLIST ITEM (EMPLOYEE)
+     * ============================
+     */
     public function toggle(TaskItem $item)
     {
+        // 🔄 Always load fresh task relation
+        $item->load('task.project');
         $task = $item->task;
 
-        // Security: make sure task is assigned to current employee
-        if ($task->assigned_to_id !== Auth::id()) {
+        // 🔐 Security: task must be assigned to this employee
+        if ((int) $task->assigned_to_id !== (int) Auth::id()) {
             abort(403, 'You are not allowed to modify this task.');
         }
 
-        // toggle checkbox
-        $item->is_completed = ! $item->is_completed;
-        $item->save();
+        // 🚫 Employee can ONLY update checklist if task is active
+        if (! in_array($task->status, ['in_progress', 'reopened'])) {
+            return back()->with(
+                'info',
+                'You must accept the task first before updating the checklist.'
+            );
+        }
 
-        // recalc task progress based on checklist
+        // ✅ Toggle checklist item
+        $item->update([
+            'is_completed' => ! $item->is_completed,
+        ]);
+
+        // 🔁 Recalculate task progress
         $this->taskService->recalcTaskProgress($task);
 
-        // recalc project progress after task progress/status changes
+        // 🔁 Recalculate project progress
         if ($task->project) {
             $this->taskService->recalcProjectProgress($task->project);
         }
 
-        return back()->with('success', 'Task updated.');
+        return back()->with('success', 'Checklist updated.');
     }
 }

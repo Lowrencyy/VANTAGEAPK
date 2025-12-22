@@ -23,7 +23,7 @@ class ProjectController extends Controller
             User::ROLE_EXECUTIVES,
         ])->orderBy('name')->get();
 
-        return view('dashboards.admin.projects.index', compact('projects','projectManagers'));
+        return view('dashboards.admin.projects.index', compact('projects', 'projectManagers'));
     }
 
     /**
@@ -31,8 +31,6 @@ class ProjectController extends Controller
      */
     public function show(Project $project)
     {
-        $user = Auth::user();
-
         $project->load([
             'manager',
             'tasks.items',
@@ -40,31 +38,30 @@ class ProjectController extends Controller
             'team'
         ]);
 
-        // TEAM MEMBERS ALREADY ADDED
+        // TEAM MEMBERS
         $teamMembers = $project->team()->orderBy('name')->get();
 
-        // USERS AVAILABLE TO BE ADDED TO TEAM
+        // USERS AVAILABLE TO ADD TO TEAM
         $employees = User::whereIn('role', [
-            User::ROLE_NORMAL_EMPLOYEE,
-            User::ROLE_PROJECT_MANAGER,
-            User::ROLE_EXECUTIVES,
-             User::ROLE_EXECUTIVES,
-             USER::ROLE_HR,
-             USER::ROLE_ACCOUNTING,
-        ])
-        ->whereNotIn('id', $teamMembers->pluck('id'))
-        ->orderBy('name')
-        ->get();
+                User::ROLE_NORMAL_EMPLOYEE,
+                User::ROLE_PROJECT_MANAGER,
+                User::ROLE_EXECUTIVES,
+                User::ROLE_HR,
+                User::ROLE_ACCOUNTING,
+            ])
+            ->whereNotIn('id', $teamMembers->pluck('id'))
+            ->orderBy('name')
+            ->get();
 
-        // USERS WHO CAN BE ASSIGNED TO TASKS (TEAM ONLY)
+        // ONLY TEAM MEMBERS CAN BE ASSIGNED TO TASKS
         $assignableUsers = $teamMembers;
 
-        return view('dashboards.admin.projects.show', [
-            'project'         => $project,
-            'teamMembers'     => $teamMembers,
-            'employees'       => $employees,
-            'assignableUsers' => $assignableUsers,
-        ]);
+        return view('dashboards.admin.projects.show', compact(
+            'project',
+            'teamMembers',
+            'employees',
+            'assignableUsers'
+        ));
     }
 
     /**
@@ -75,8 +72,7 @@ class ProjectController extends Controller
         $projectManagers = User::whereIn('role', [
             User::ROLE_PROJECT_MANAGER,
             User::ROLE_EXECUTIVES,
-        ])
-        ->orderBy('name')->get();
+        ])->orderBy('name')->get();
 
         return view('dashboards.admin.projects.create', compact('projectManagers'));
     }
@@ -99,14 +95,15 @@ class ProjectController extends Controller
             'client_paid'        => 'nullable|numeric|min:0',
         ]);
 
-        $data['status'] = $data['status'] ?? 'planning';
+        $data['status']     = $data['status'] ?? 'planning';
         $data['created_by'] = Auth::id();
         $data['updated_by'] = Auth::id();
 
-        $project = Project::create($data);
+        Project::create($data);
 
-        return redirect()->route('admin.projects.index')
-                         ->with('success','Project created.');
+        return redirect()
+            ->route('admin.projects.index')
+            ->with('success', 'Project created.');
     }
 
     /**
@@ -132,7 +129,7 @@ class ProjectController extends Controller
 
         $project->update($data);
 
-        return back()->with('success','Project updated.');
+        return back()->with('success', 'Project updated.');
     }
 
     /**
@@ -143,17 +140,20 @@ class ProjectController extends Controller
         Storage::disk('public')->deleteDirectory("projects/{$project->id}");
         $project->delete();
 
-        return redirect()->route('admin.projects.index')
-                         ->with('success','Project deleted.');
+        return redirect()
+            ->route('admin.projects.index')
+            ->with('success', 'Project deleted.');
     }
 
     /**
-     * Add a user to the project team.
+     * Add team member.
      */
     public function addTeamMember(Request $request, Project $project)
     {
-        if (auth()->user()->role === 'PROJECT_MANAGER' &&
-            auth()->id() !== $project->project_manager_id) {
+        if (
+            auth()->user()->role === User::ROLE_PROJECT_MANAGER &&
+            auth()->id() !== $project->project_manager_id
+        ) {
             abort(403, 'Not allowed.');
         }
 
@@ -162,12 +162,12 @@ class ProjectController extends Controller
         ]);
 
         if ($project->team()->where('user_id', $request->user_id)->exists()) {
-            return back()->with('info','User already added.');
+            return back()->with('info', 'User already added.');
         }
 
         $project->team()->attach($request->user_id);
 
-        return back()->with('success','Member added.');
+        return back()->with('success', 'Member added.');
     }
 
     /**
@@ -175,30 +175,15 @@ class ProjectController extends Controller
      */
     public function removeTeamMember(Project $project, User $user)
     {
-        if (auth()->user()->role === 'PROJECT_MANAGER' &&
-            auth()->id() !== $project->project_manager_id) {
+        if (
+            auth()->user()->role === User::ROLE_PROJECT_MANAGER &&
+            auth()->id() !== $project->project_manager_id
+        ) {
             abort(403, 'Not allowed.');
         }
 
         $project->team()->detach($user->id);
 
-        return back()->with('success','Member removed.');
+        return back()->with('success', 'Member removed.');
     }
-
-    public function approve(Task $task)
-{
-    $task->update([
-        'status'      => 'completed',
-        'progress'    => 100,
-        'approved_by' => auth()->id(),
-        'approved_at' => now(),
-    ]);
-
-    if ($task->project) {
-        $this->taskService->recalcProjectProgress($task->project);
-    }
-
-    return back()->with('success', 'Task approved and marked as completed!');
-}
-
 }
