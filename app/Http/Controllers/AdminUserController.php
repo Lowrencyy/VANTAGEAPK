@@ -13,6 +13,14 @@ class AdminUserController extends Controller
     /**
      * Store a newly created user (by Admin only).
      */
+
+      public function index()
+    {
+        $users = User::orderBy('created_at', 'desc')->get();
+        
+        return view('dashboards.admin.projects.create', compact('users'));
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $request->validate([

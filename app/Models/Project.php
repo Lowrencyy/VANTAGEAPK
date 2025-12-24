@@ -96,10 +96,27 @@ class Project extends Model
         return ! empty($this->fullpayment_receipt_path);
     }
 
-   public function tasks()
+ public function tasks()
 {
     return $this->hasMany(Task::class);
 }
+
+public function getProgressAttribute()
+{
+    $totalTasks = $this->tasks->count();
+    if ($totalTasks === 0) return 0;
+
+    return round($this->tasks->avg('progress'));
+}
+
+// app/Models/Project.php
+
+public function projectManager()
+{
+    return $this->belongsTo(User::class, 'project_manager_id');
+}
+
+
 
 public function team()
 {

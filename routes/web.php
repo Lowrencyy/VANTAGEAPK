@@ -108,6 +108,22 @@ Route::middleware(['auth', 'role:PROJECT_MANAGER'])
             ->name('tasks.reopen');
     });
 
+
+    /*
+|--------------------------------------------------------------------------
+| ADMIN ONLY
+|--------------------------------------------------------------------------
+*/
+Route::middleware(['auth', 'role:' . User::ROLE_ADMIN])->group(function () {
+    
+    // Add this new route
+    Route::get('/admin/dashboard', [AdminUserController::class, 'index'])
+        ->name('admin.dashboard');
+    
+    Route::post('/admin/users', [AdminUserController::class, 'store'])
+        ->name('admin.users.store');
+});
+
 /*
 |--------------------------------------------------------------------------
 | ADMIN + EXEC + PM (PROJECT PANEL)
@@ -171,6 +187,8 @@ Route::middleware(['auth', 'role:ADMIN,EXECUTIVES,PROJECT_MANAGER'])
             return redirect()->route($route, $task->project_id);
         })->name('tasks.redirect');
     });
+
+
 
 /*
 |--------------------------------------------------------------------------

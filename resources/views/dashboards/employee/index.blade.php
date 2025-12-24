@@ -1708,6 +1708,19 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
+    function confirmTaskCompletion(event) {
+    event.preventDefault();
+
+    if (confirm('Have you finished this checklist item?')) {
+        event.target.closest('form').submit();
+
+        setTimeout(() => {
+            window.location.reload();
+        }, 350);
+    }
+    return false;
+}
+
     /* ==========================================================
      * 📋 ATTENDANCE FILTER
      * ========================================================== */

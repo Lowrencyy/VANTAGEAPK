@@ -13,25 +13,32 @@ protected $fillable = [
     'project_id',
     'assigned_to_id',
     'previous_owner_id',
+
     'reassigned_by_id',
     'reassigned_at',
+    'reassignment_notes',
+
     'reopened_by_id',
     'reopened_at',
+    'reopen_notes',
+
     'created_by',
     'approved_by',
+
     'title',
     'description',
     'due_date',
+
     'started_at',
     'finished_at',
     'approved_at',
     'accepted_at',
+
     'status',
     'priority',
     'progress',
-    'reassignment_notes',  // ✅ ADD THIS
-    'reopen_notes',        // ✅ ADD THIS
 ];
+
     protected $casts = [
         'due_date' => 'datetime',
         'started_at' => 'datetime',
@@ -105,8 +112,18 @@ protected $fillable = [
     /**
      * Get all checklist items for this task
      */
-    public function items()
-    {
-        return $this->hasMany(TaskItem::class);
-    }
+   public function items()
+{
+    return $this->hasMany(TaskItem::class);
+}
+
+public function getProgressAttribute()
+{
+    $total = $this->items->count();
+    if ($total === 0) return 0;
+
+    $completed = $this->items->where('is_completed', 1)->count();
+    return round(($completed / $total) * 100);
+}
+
 }

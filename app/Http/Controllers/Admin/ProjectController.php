@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
 class ProjectController extends Controller
 {
     /**
-     * List all projects.
+     * List all projects (ADMIN).
      */
     public function index()
     {
@@ -23,11 +23,17 @@ class ProjectController extends Controller
             User::ROLE_EXECUTIVES,
         ])->orderBy('name')->get();
 
-        return view('dashboards.admin.projects.index', compact('projects', 'projectManagers'));
+        // ✅ ALWAYS provide safe collections to Blade
+        $assignableUsers = collect();
+
+        return view(
+            'dashboards.admin.projects.index',
+            compact('projects', 'projectManagers', 'assignableUsers')
+        );
     }
 
     /**
-     * Show project details + tasks + team members.
+     * Show project details.
      */
     public function show(Project $project)
     {
@@ -35,13 +41,15 @@ class ProjectController extends Controller
             'manager',
             'tasks.items',
             'tasks.assignedTo',
-            'team'
+            'tasks.previousOwner',
+            'tasks.reopenedBy',
+            'team',
         ]);
 
         // TEAM MEMBERS
         $teamMembers = $project->team()->orderBy('name')->get();
 
-        // USERS AVAILABLE TO ADD TO TEAM
+        // USERS AVAILABLE TO ADD
         $employees = User::whereIn('role', [
                 User::ROLE_NORMAL_EMPLOYEE,
                 User::ROLE_PROJECT_MANAGER,
@@ -53,15 +61,13 @@ class ProjectController extends Controller
             ->orderBy('name')
             ->get();
 
-        // ONLY TEAM MEMBERS CAN BE ASSIGNED TO TASKS
+        // ✅ ONLY TEAM MEMBERS CAN BE ASSIGNED TASKS
         $assignableUsers = $teamMembers;
 
-        return view('dashboards.admin.projects.show', compact(
-            'project',
-            'teamMembers',
-            'employees',
-            'assignableUsers'
-        ));
+        return view(
+            'dashboards.admin.projects.show',
+            compact('project', 'teamMembers', 'employees', 'assignableUsers')
+        );
     }
 
     /**
@@ -74,7 +80,10 @@ class ProjectController extends Controller
             User::ROLE_EXECUTIVES,
         ])->orderBy('name')->get();
 
-        return view('dashboards.admin.projects.create', compact('projectManagers'));
+        return view(
+            'dashboards.admin.projects.create',
+            compact('projectManagers')
+        );
     }
 
     /**
@@ -89,7 +98,7 @@ class ProjectController extends Controller
             'project_manager_id' => 'nullable|exists:users,id',
             'start_date'         => 'nullable|date',
             'deadline'           => 'nullable|date|after_or_equal:start_date',
-            'status'             => 'nullable|string',
+            'status'             => 'nullable|in:planning,in_progress,on_hold,completed',
             'total_price'        => 'nullable|numeric|min:0',
             'total_expenses'     => 'nullable|numeric|min:0',
             'client_paid'        => 'nullable|numeric|min:0',
@@ -118,7 +127,7 @@ class ProjectController extends Controller
             'project_manager_id' => 'nullable|exists:users,id',
             'start_date'         => 'nullable|date',
             'deadline'           => 'nullable|date|after_or_equal:start_date',
-            'status'             => 'nullable|string',
+            'status'             => 'nullable|in:planning,in_progress,on_hold,completed',
             'total_price'        => 'nullable|numeric|min:0',
             'total_expenses'     => 'nullable|numeric|min:0',
             'client_paid'        => 'nullable|numeric|min:0',
@@ -154,7 +163,7 @@ class ProjectController extends Controller
             auth()->user()->role === User::ROLE_PROJECT_MANAGER &&
             auth()->id() !== $project->project_manager_id
         ) {
-            abort(403, 'Not allowed.');
+            abort(403);
         }
 
         $request->validate([
@@ -175,11 +184,16 @@ class ProjectController extends Controller
      */
     public function removeTeamMember(Project $project, User $user)
     {
+        // ❌ Prevent PM removing self
+        if ($user->id === $project->project_manager_id) {
+            return back()->with('error', 'Project manager cannot be removed.');
+        }
+
         if (
             auth()->user()->role === User::ROLE_PROJECT_MANAGER &&
             auth()->id() !== $project->project_manager_id
         ) {
-            abort(403, 'Not allowed.');
+            abort(403);
         }
 
         $project->team()->detach($user->id);

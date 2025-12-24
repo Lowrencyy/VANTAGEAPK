@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Models\Task;
+use App\Models\Project;
 use Illuminate\Support\Facades\Auth;
 
 class DashboardController extends Controller
@@ -14,8 +15,17 @@ class DashboardController extends Controller
 
         switch ($user->role) {
 
+            
             case User::ROLE_ADMIN:
-                return view('dashboards.admin', compact('user'));
+                $projects = Project::with(['tasks', 'manager'])
+                    ->orderBy('created_at', 'desc')
+                    ->paginate(12);
+                
+                $projectManagers = User::whereIn('role', ['ADMIN', 'EXECUTIVES', 'PROJECT_MANAGER'])
+                    ->orderBy('name')
+                    ->get();
+                
+                return view('dashboards.admin', compact('user', 'projects', 'projectManagers'));
 
             case User::ROLE_EXECUTIVES:
                 return view('dashboards.executives', compact('user'));
@@ -35,44 +45,44 @@ class DashboardController extends Controller
             case User::ROLE_NORMAL_EMPLOYEE:
             default:
 
-                // 🔥 GET ALL TASKS ASSIGNED TO EMPLOYEE (NO EAGER LOADING)
                 $allTasks = Task::where('assigned_to_id', $user->id)
                     ->orderByRaw("FIELD(priority, 'urgent', 'priority', 'not_priority')")
                     ->orderBy('due_date')
                     ->get();
 
-                // ✅ ACTIVE TASKS = All tasks EXCEPT completed and in_review
                 $activeTasks = $allTasks->filter(function($task) {
                     return !in_array($task->status, ['completed', 'in_review']);
                 });
                 
-                // 🔥 Check if user selected a specific task via dropdown
+                // ✅ FIXED - Load task with items relationship from database
                 $taskId = request('task_id');
+                $selectedTask = null;
+                
                 if ($taskId) {
-                    $selectedTask = $allTasks->firstWhere('id', $taskId);
+                    // ✅ Load fresh from DB with items relationship
+                    $selectedTask = Task::with('items')
+                        ->where('assigned_to_id', $user->id)
+                        ->find($taskId);
                 } else {
-                    // Default: First task with pending, reassigned, or reopened status
-                    $selectedTask = $activeTasks->whereIn('status', ['pending', 'reassigned', 'reopened'])->first()
+                    // Get first pending/reassigned/reopened task
+                    $firstTask = $activeTasks->whereIn('status', ['pending', 'reassigned', 'reopened'])->first()
                         ?? $activeTasks->first();
+                    
+                    if ($firstTask) {
+                        // ✅ Load fresh from DB with items relationship
+                        $selectedTask = Task::with('items')->find($firstTask->id);
+                    }
                 }
                 
-                // 🔥 CALCULATE SUMMARY
-                if ($selectedTask) {
-                    // Load items relationship if it exists
-                    try {
-                        $selectedTask->load('items');
-                        $totalItems = $selectedTask->items->count();
-                        $completedItems = $selectedTask->items->where('is_completed', true)->count();
-                        $percent = $totalItems > 0 ? round(($completedItems / $totalItems) * 100) : 0;
-                    } catch (\Exception $e) {
-                        $totalItems = 0;
-                        $completedItems = 0;
-                        $percent = 0;
-                    }
-                } else {
-                    $totalItems = 0;
-                    $completedItems = 0;
-                    $percent = 0;
+                // Calculate summary
+                $totalItems = 0;
+                $completedItems = 0;
+                $percent = 0;
+                
+                if ($selectedTask && $selectedTask->items->count() > 0) {
+                    $totalItems = $selectedTask->items->count();
+                    $completedItems = $selectedTask->items->where('is_completed', true)->count();
+                    $percent = $totalItems > 0 ? round(($completedItems / $totalItems) * 100) : 0;
                 }
 
                 $summary = [

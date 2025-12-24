@@ -35,6 +35,51 @@
 </audio>
 
 <style>
+/* Custom Modal Animations - Card Contained */
+#confirmModal {
+    animation: fadeIn 0.2s ease-out;
+}
+
+#modalContent {
+    animation: scaleIn 0.3s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes scaleIn {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+
+#modalIcon {
+    animation: iconBounce 0.5s ease-out;
+}
+
+@keyframes iconBounce {
+    0% {
+        transform: scale(0);
+    }
+    50% {
+        transform: scale(1.1);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
 /* Custom Scrollbar */
 #employee-task-list::-webkit-scrollbar {
     width: 6px;
@@ -69,7 +114,15 @@
 
 /* Task Card Animations */
 .task-card {
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+.task-priority-top {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 30;
 }
 
 .task-card:hover {
@@ -77,9 +130,218 @@
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.2) !important;
 }
 
+/* ================= ENHANCED FILTER BUTTONS ================= */
+.filter-button {
+    position: relative;
+    padding: 0.5rem 1rem;
+    border-radius: 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 2px solid transparent;
+    cursor: pointer;
+    line-height: 1.2;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    overflow: hidden;
+    min-width: fit-content;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
 
+.filter-button::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    transition: left 0.5s;
+}
 
-/* Pulse animation for urgent tasks */
+.filter-button:hover::before {
+    left: 100%;
+}
+
+.filter-button:hover:not(:active) {
+    transform: translateY(-3px) scale(1.05);
+    box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+}
+
+.filter-button:active {
+    transform: translateY(-1px) scale(0.98);
+    transition-duration: 0.1s;
+}
+
+/* ALL Filter */
+.filter-all {
+    background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
+    color: #334155;
+    border-color: #cbd5e1;
+}
+
+.filter-all.active {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-color: #667eea;
+    box-shadow: 0 4px 20px rgba(102, 126, 234, 0.4);
+}
+
+/* PENDING Filter */
+.filter-pending {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    color: #92400e;
+    border-color: #fbbf24;
+}
+
+.filter-pending.active {
+    background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%);
+    color: white;
+    border-color: #f59e0b;
+    box-shadow: 0 4px 20px rgba(245, 158, 11, 0.4);
+}
+
+/* IN PROGRESS Filter */
+.filter-in-progress {
+    background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+    color: #1e40af;
+    border-color: #60a5fa;
+}
+
+.filter-in-progress.active {
+    background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+    color: white;
+    border-color: #3b82f6;
+    box-shadow: 0 4px 20px rgba(59, 130, 246, 0.4);
+}
+
+/* REASSIGNED Filter */
+.filter-reassigned {
+    background: linear-gradient(135deg, #e9d5ff, #ddd6fe);
+    color: #6b21a8;
+    border-color: #a78bfa;
+}
+
+.filter-reassigned.active {
+    background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+    color: white;
+    border-color: #8b5cf6;
+    box-shadow: 0 4px 20px rgba(139, 92, 246, 0.4);
+}
+
+/* REOPENED Filter */
+.filter-reopened {
+    background: linear-gradient(135deg, #fed7aa, #fdba74);
+    color: #c2410c;
+    border-color: #fb923c;
+}
+
+.filter-reopened.active {
+    background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+    color: white;
+    border-color: #ea580c;
+    box-shadow: 0 4px 20px rgba(234, 88, 12, 0.4);
+}
+
+/* COMPLETED Filter */
+.filter-completed {
+    background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+    color: #065f46;
+    border-color: #34d399;
+}
+
+.filter-completed.active {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: white;
+    border-color: #10b981;
+    box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);
+}
+
+/* UNASSIGNED Filter */
+.filter-unassigned {
+    background: linear-gradient(135deg, #f3f4f6, #d1d5db);
+    color: #374151;
+    border-color: #9ca3af;
+}
+
+.filter-unassigned.active {
+    background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+    color: white;
+    border-color: #6b7280;
+    box-shadow: 0 4px 20px rgba(107, 114, 128, 0.4);
+}
+
+/* Filter Icon Animations */
+.filter-button i {
+    transition: transform 0.3s ease;
+}
+
+.filter-button:hover i {
+    transform: scale(1.2) rotate(5deg);
+}
+
+.filter-button.active i {
+    animation: iconPulse 1s ease-in-out infinite;
+}
+
+@keyframes iconPulse {
+    0%, 100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.1);
+    }
+}
+
+/* ================= PRIORITY BADGES ================= */
+.priority-badge {
+    font-size: 0.52rem;
+    font-weight: 700;
+    padding: 0.1rem 0.45rem;
+    border-radius: 9999px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1;
+    height: 1.05rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+@keyframes urgent-blink {
+    0%,100% {
+        box-shadow: 0 0 0 0 rgba(239,68,68,.55);
+        opacity: 1;
+    }
+    50% {
+        box-shadow: 0 0 0 3px rgba(239,68,68,0);
+        opacity: .9;
+    }
+}
+
+.priority-urgent {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: white;
+    animation: urgent-blink 1.4s infinite;
+}
+
+.priority-normal {
+    background: linear-gradient(135deg, #facc15, #f59e0b);
+    color: #78350f;
+    box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.4);
+}
+
+.priority-low {
+    background: #e5e7eb;
+    color: #374151;
+}
+
 @keyframes pulse-urgent {
     0%, 100% { 
         opacity: 1;
@@ -95,12 +357,10 @@
     animation: pulse-urgent 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 
-/* Deadline Timer Styles */
 .deadline-timer {
     font-variant-numeric: tabular-nums;
 }
 
-/* Card container with fixed height to match left cards */
 .task-card-container {
     height: 100% !important;
     display: flex;
@@ -110,7 +370,49 @@
 </style>
 
 <div class="2xl:col-span-1 col-span-1" x-data="taskManager()">
-    <div class="card glass-card task-card-container">
+    <div class="card glass-card task-card-container" style="position: relative;">
+        <!-- Custom Confirmation Modal - Inside Card -->
+        <div id="confirmModal" style="display: none; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.3); z-index: 1000; border-radius: 0.75rem; padding: 1rem;" onclick="closeConfirmModal(event)">
+            <div id="modalContent" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); background: white; border-radius: 0.75rem; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3); width: 90%; max-width: 24rem; padding: 0; overflow: hidden;" onclick="event.stopPropagation()">
+                <!-- Modal Header -->
+                <div style="padding: 1.25rem; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; background: linear-gradient(to right, #f8fafc, #f1f5f9);">
+                    <h3 id="modalTitle" style="font-size: 0.9375rem; font-weight: 700; color: #1e293b; margin: 0;">Confirmation</h3>
+                    <button onclick="closeConfirmModal()" style="background: transparent; border: none; cursor: pointer; color: #64748b; font-size: 1.25rem; line-height: 1; padding: 0; width: 1.75rem; height: 1.75rem; display: flex; align-items: center; justify-content: center; border-radius: 0.375rem; transition: all 0.2s;"
+                            onmouseover="this.style.background='#e2e8f0'; this.style.color='#1e293b'"
+                            onmouseout="this.style.background='transparent'; this.style.color='#64748b'">
+                        ×
+                    </button>
+                </div>
+                
+                <!-- Modal Body -->
+                <div style="padding: 1.25rem;">
+                    <div id="modalIcon" style="width: 3.5rem; height: 3.5rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; margin: 0 auto 0.75rem; font-size: 1.75rem; background: linear-gradient(135deg, #dbeafe, #bfdbfe);">
+                        ❓
+                    </div>
+                    
+                    <p id="modalMessage" style="font-size: 0.875rem; color: #475569; text-align: center; margin: 0 0 1.25rem 0; line-height: 1.5;">
+                        Are you sure you want to proceed?
+                    </p>
+                    
+                    <!-- Action Buttons -->
+                    <div style="display: flex; gap: 0.625rem; justify-content: center;">
+                        <button onclick="closeConfirmModal()" 
+                                style="padding: 0.5rem 1rem; border-radius: 0.5rem; font-size: 0.8125rem; font-weight: 600; cursor: pointer; transition: all 0.2s; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0;"
+                                onmouseover="this.style.background='#e2e8f0'; this.style.borderColor='#cbd5e1'"
+                                onmouseout="this.style.background='#f1f5f9'; this.style.borderColor='#e2e8f0'">
+                            No
+                        </button>
+                        <button id="modalConfirmBtn" onclick="confirmModalAction()" 
+                                style="padding: 0.5rem 1rem; border-radius: 0.5rem; font-size: 0.8125rem; font-weight: 600; cursor: pointer; transition: all 0.2s; background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; border: none; box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);"
+                                onmouseover="this.style.background='linear-gradient(135deg, #2563eb, #1d4ed8)'; this.style.boxShadow='0 4px 12px rgba(59, 130, 246, 0.4)'"
+                                onmouseout="this.style.background='linear-gradient(135deg, #3b82f6, #2563eb)'; this.style.boxShadow='0 2px 8px rgba(59, 130, 246, 0.3)'">
+                            Yes
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
         <!-- Confetti Canvas - Inside Card -->
         <canvas id="confetti-canvas" style="position: absolute; inset: 0; pointer-events: none; z-index: 100; display: none; border-radius: 0.75rem;"></canvas>
         
@@ -155,7 +457,7 @@
                                             style="transition: stroke-dashoffset 0.35s;" />
                                 </svg>
                                 <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;">
-                                    <span style="font-size: 0.75rem; font-weight: 700; color: #2563eb;">{{ $summary['percent'] }}%</span>
+                                    <span id="progress-percentage" style="font-size: 0.75rem; font-weight: 700; color: #2563eb;">{{ $summary['percent'] }}%</span>
                                 </div>
                             </div>
                         @endif
@@ -223,7 +525,7 @@
                             </span>
                         </div>
                         <div style="width: 100%; height: 0.75rem; background: #e5e7eb; border-radius: 9999px; overflow: hidden; box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05);">
-                            <div style="height: 0.75rem; background: linear-gradient(to right, #3b82f6, #8b5cf6); border-radius: 9999px; transition: width 0.5s ease-out; width: {{ $summary['percent'] }}%;"></div>
+                            <div id="progress-bar" style="height: 0.75rem; background: linear-gradient(to right, #3b82f6, #8b5cf6); border-radius: 9999px; transition: width 0.5s ease-out; width: {{ $summary['percent'] }}%;"></div>
                         </div>
                     </div>
 
@@ -256,42 +558,165 @@
                 @endif
             </div>
 
-            <!-- Quick Filters - Fixed -->
+            <!-- Quick Filters - Fully Swipeable Design -->
             @if(!$selectedTask || !request('task_id'))
-                <div style="flex-shrink: 0; padding: 0.5rem 1rem; border-bottom: 1px solid rgba(229, 231, 235, 0.5);">
-                    <div style="display: flex; gap: 0.25rem; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; -ms-overflow-style: none;">
+                <div style="flex-shrink: 0; padding: 0.75rem 0; border-bottom: 1px solid rgba(229, 231, 235, 0.5); background: linear-gradient(to bottom, rgba(248, 250, 252, 0.5), transparent); position: relative;">
+                    <style>
+                        .filter-scroll-wrapper {
+                            position: relative;
+                            padding: 0 1rem;
+                        }
+                        
+                        .filter-scroll-container {
+                            overflow-x: scroll;
+                            overflow-y: hidden;
+                            -webkit-overflow-scrolling: touch;
+                            scrollbar-width: none;
+                            -ms-overflow-style: none;
+                            scroll-behavior: smooth;
+                            cursor: grab;
+                            user-select: none;
+                        }
+                        
+                        .filter-scroll-container:active {
+                            cursor: grabbing;
+                        }
+                        
+                        .filter-scroll-container::-webkit-scrollbar {
+                            display: none;
+                        }
+                        
+                        #status-filters {
+                            display: inline-flex;
+                            gap: 0.5rem;
+                            white-space: nowrap;
+                            padding-bottom: 0.5rem;
+                        }
+                        
+                        /* Gradient fade indicators */
+                        .filter-scroll-wrapper::before,
+                        .filter-scroll-wrapper::after {
+                            content: '';
+                            position: absolute;
+                            top: 0;
+                            bottom: 0;
+                            width: 50px;
+                            pointer-events: none;
+                            z-index: 10;
+                            transition: opacity 0.3s;
+                        }
+                        
+                        /* Left fade */
+                        .filter-scroll-wrapper::before {
+                            left: 0;
+                            background: linear-gradient(to right, rgba(255, 255, 255, 0.95), transparent);
+                            opacity: 0;
+                        }
+                        
+                        /* Right fade */
+                        .filter-scroll-wrapper::after {
+                            right: 0;
+                            background: linear-gradient(to left, rgba(255, 255, 255, 0.95), transparent);
+                        }
+                        
+                        .filter-scroll-wrapper.can-scroll-left::before {
+                            opacity: 1;
+                        }
+                        
+                        .filter-scroll-wrapper.can-scroll-right::after {
+                            opacity: 1;
+                        }
+                        
+                        .dark .filter-scroll-wrapper::before {
+                            background: linear-gradient(to right, rgba(15, 23, 42, 0.95), transparent);
+                        }
+                        
+                        .dark .filter-scroll-wrapper::after {
+                            background: linear-gradient(to left, rgba(15, 23, 42, 0.95), transparent);
+                        }
+                        
+                        /* Scroll indicator dots */
+                        .scroll-indicators {
+                            display: flex;
+                            justify-content: center;
+                            gap: 0.375rem;
+                            margin-top: 0.5rem;
+                            padding: 0 1rem;
+                        }
+                        
+                        .scroll-dot {
+                            width: 6px;
+                            height: 6px;
+                            border-radius: 9999px;
+                            background: #cbd5e1;
+                            transition: all 0.3s;
+                        }
+                        
+                        .scroll-dot.active {
+                            width: 20px;
+                            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+                        }
+                    </style>
+                    
+                    <div class="filter-scroll-wrapper" id="filter-scroll-wrapper">
+                        <div class="filter-scroll-container" id="filter-scroll-container">
+                            <div id="status-filters">
+                                <button @click="filter = 'all'" 
+                                        :class="filter === 'all' ? 'active' : ''"
+                                        class="filter-button filter-all">
+                                    <i class="mgc_list_check_line"></i> All
+                                </button>
+                                <button @click="filter = 'pending'" 
+                                        :class="filter === 'pending' ? 'active' : ''"
+                                        class="filter-button filter-pending">
+                                    <i class="mgc_time_line"></i> Pending
+                                </button>
+                                <button @click="filter = 'in_progress'" 
+                                        :class="filter === 'in_progress' ? 'active' : ''"
+                                        class="filter-button filter-in-progress">
+                                    <i class="mgc_play_circle_line"></i> In Progress
+                                </button>
+                                <button @click="filter = 'reassigned'" 
+                                        :class="filter === 'reassigned' ? 'active' : ''"
+                                        class="filter-button filter-reassigned">
+                                    <i class="mgc_refresh_2_line"></i> Reassigned
+                                </button>
+                                <button @click="filter = 'reopened'" 
+                                        :class="filter === 'reopened' ? 'active' : ''"
+                                        class="filter-button filter-reopened">
+                                    <i class="mgc_arrow_turn_backward_line"></i> Reopened
+                                </button>
+                                <button @click="filter = 'completed'" 
+                                        :class="filter === 'completed' ? 'active' : ''"
+                                        class="filter-button filter-completed">
+                                    <i class="mgc_check_circle_line"></i> Completed
+                                </button>
+                                <button @click="filter = 'unassigned'" 
+                                        :class="filter === 'unassigned' ? 'active' : ''"
+                                        class="filter-button filter-unassigned">
+                                    <i class="mgc_user_remove_line"></i> Unassigned
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Scroll indicator dots -->
+                        <div class="scroll-indicators" id="scroll-indicators">
+                            <!-- Dots will be generated by JavaScript -->
+                        </div>
+                        
+                        <!-- Swipe hint (shows briefly on first load) -->
+                        <div id="swipe-hint" style="display: none; position: absolute; bottom: -30px; left: 50%; transform: translateX(-50%); font-size: 0.625rem; color: #94a3b8; font-weight: 600; text-align: center; animation: fadeInOut 3s ease-in-out; pointer-events: none;">
+                            <span style="display: inline-flex; align-items: center; gap: 0.25rem;">
+                                <span>👈</span> Swipe to see more <span>👉</span>
+                            </span>
+                        </div>
+                        
                         <style>
-                            #status-filters::-webkit-scrollbar {
-                                display: none;
+                            @keyframes fadeInOut {
+                                0%, 100% { opacity: 0; }
+                                20%, 80% { opacity: 1; }
                             }
                         </style>
-                        <div id="status-filters" style="display: flex; gap: 0.25rem; min-width: max-content;">
-                            <button @click="filter = 'all'" 
-                                    :style="filter === 'all' ? 'background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;' : 'background: #f1f5f9; color: #334155;'"
-                                    style="padding: 0.125rem 0.375rem; border-radius: 0.25rem; font-size: 0.5625rem; font-weight: 600; white-space: nowrap; transition: all 0.2s; border: none; cursor: pointer; line-height: 1;">
-                                <i class="mgc_list_check_line" style="margin-right: 0.125rem; font-size: 0.5625rem;"></i> All
-                            </button>
-                            <button @click="filter = 'pending'" 
-                                    :style="filter === 'pending' ? 'background: linear-gradient(135deg, #f59e0b 0%, #f97316 100%); color: white;' : 'background: #fef3c7; color: #92400e;'"
-                                    style="padding: 0.125rem 0.375rem; border-radius: 0.25rem; font-size: 0.5625rem; font-weight: 600; white-space: nowrap; transition: all 0.2s; border: none; cursor: pointer; line-height: 1;">
-                                <i class="mgc_time_line" style="margin-right: 0.125rem; font-size: 0.5625rem;"></i> Pending
-                            </button>
-                            <button @click="filter = 'in_progress'" 
-                                    :style="filter === 'in_progress' ? 'background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); color: white;' : 'background: #dbeafe; color: #1e40af;'"
-                                    style="padding: 0.125rem 0.375rem; border-radius: 0.25rem; font-size: 0.5625rem; font-weight: 600; white-space: nowrap; transition: all 0.2s; border: none; cursor: pointer; line-height: 1;">
-                                <i class="mgc_play_circle_line" style="margin-right: 0.125rem; font-size: 0.5625rem;"></i> In Progress
-                            </button>
-                            <button @click="filter = 'reassigned'" 
-                                    :style="filter === 'reassigned' ? 'background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); color: white;' : 'background: #e9d5ff; color: #6b21a8;'"
-                                    style="padding: 0.125rem 0.375rem; border-radius: 0.25rem; font-size: 0.5625rem; font-weight: 600; white-space: nowrap; transition: all 0.2s; border: none; cursor: pointer; line-height: 1;">
-                                <i class="mgc_refresh_2_line" style="margin-right: 0.125rem; font-size: 0.5625rem;"></i> Reassigned
-                            </button>
-                            <button @click="filter = 'reopened'" 
-                                    :style="filter === 'reopened' ? 'background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%); color: white;' : 'background: #fed7aa; color: #c2410c;'"
-                                    style="padding: 0.125rem 0.375rem; border-radius: 0.25rem; font-size: 0.5625rem; font-weight: 600; white-space: nowrap; transition: all 0.2s; border: none; cursor: pointer; line-height: 1;">
-                                <i class="mgc_arrow_turn_backward_line" style="margin-right: 0.125rem; font-size: 0.5625rem;"></i> Reopened
-                            </button>
-                        </div>
                     </div>
                 </div>
             @endif
@@ -311,6 +736,15 @@
                     </div>
 
                     @if($selectedTask->items->count())
+                        @php
+                            // Debug: Log item count
+                            if(config('app.debug')) {
+                                \Log::info('Task Items Count: ' . $selectedTask->items->count());
+                                foreach($selectedTask->items as $index => $item) {
+                                    \Log::info("Item {$index}: " . ($item->title ?? 'NO DESCRIPTION'));
+                                }
+                            }
+                        @endphp
                         @if($selectedTask->status === 'pending' || $selectedTask->status === 'reassigned' || $selectedTask->status === 'reopened')
                             <div style="text-align: center; padding: 3rem 0;">
                                 <div style="display: inline-flex; align-items: center; justify-content: center; width: 5rem; height: 5rem; border-radius: 9999px; background: linear-gradient(135deg, 
@@ -345,29 +779,26 @@
                             </div>
                         @else
                             @foreach($selectedTask->items as $item)
-                                <div class="task-card" style="display: flex; align-items: start; gap: 0.5rem; padding: 0.75rem; border-radius: 0.75rem; border: 2px solid {{ $item->is_completed ? '#a7f3d0' : '#e5e7eb' }}; background: {{ $item->is_completed ? 'rgba(16, 185, 129, 0.05)' : 'white' }}; {{ $isLocked ? 'opacity: 0.4;' : '' }} box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1); margin-bottom: 0.5rem;">
-                                    <div style="flex-grow: 1;">
-                                        <h5 style="font-size: 0.8125rem; font-weight: 600; {{ $item->is_completed ? 'text-decoration: line-through; color: #64748b;' : 'color: #1e293b;' }}">
-                                            {{ $item->title }}
-                                        </h5>
-                                        @if($item->description)
-                                            <p style="font-size: 0.6875rem; color: #64748b; margin-top: 0.125rem;">{{ $item->description }}</p>
-                                        @endif
-                                    </div>
-
-                                    <div style="display: flex; align-items: center;">
+                                <div class="task-card" style="display: flex; align-items: center; gap: 1rem; padding: 1rem; border-radius: 0.75rem; border: 2px solid {{ $item->is_completed ? '#6ee7b7' : '#e5e7eb' }}; background: {{ $item->is_completed ? 'linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(16, 185, 129, 0.15))' : 'white' }}; {{ $isLocked ? 'opacity: 0.4;' : '' }} box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); margin-bottom: 1rem; min-height: 60px;">
+                                    <div style="flex-shrink: 0;">
                                         @if($isLocked)
                                             <input type="checkbox" {{ $item->is_completed ? 'checked' : '' }} disabled
-                                                   style="width: 1.125rem; height: 1.125rem; border-radius: 0.5rem; border: 2px solid #d1d5db; opacity: 0.5; cursor: not-allowed;">
+                                                   style="width: 2rem; height: 2rem; border-radius: 0.625rem; border: 3px solid #d1d5db; opacity: 0.5; cursor: not-allowed;">
                                         @else
-                                            <form method="POST" action="{{ route('task.item.toggle', $item) }}" style="display: inline;">
+                                            <form method="POST" action="{{ route('task.item.toggle', $item) }}" style="display: inline;" id="form-item-{{ $item->id }}">
                                                 @csrf
                                                 <input type="hidden" name="completed" value="{{ $item->is_completed ? 0 : 1 }}">
                                                 <input type="checkbox" {{ $item->is_completed ? 'checked disabled' : '' }}
-                                                       onclick="return confirmTaskCompletion(event)"
-                                                       style="width: 1.125rem; height: 1.125rem; border-radius: 0.5rem; border: 2px solid {{ $item->is_completed ? '#10b981' : '#d1d5db' }}; {{ $item->is_completed ? 'opacity: 0.5; cursor: not-allowed;' : 'cursor: pointer;' }} accent-color: #3b82f6;">
+                                                       onclick="return confirmTaskCompletion(event, {{ $item->id }})"
+                                                       style="width: 2rem; height: 2rem; border-radius: 0.625rem; border: 3px solid {{ $item->is_completed ? '#10b981' : '#3b82f6' }}; {{ $item->is_completed ? 'opacity: 0.5; cursor: not-allowed;' : 'cursor: pointer;' }} accent-color: #3b82f6; transition: all 0.2s;">
                                             </form>
                                         @endif
+                                    </div>
+
+                                    <div style="flex: 1; min-width: 0; overflow: visible;">
+                                        <p style="font-size: 0.9375rem; font-weight: 600; line-height: 1.5; color: {{ $item->is_completed ? '#059669' : '#1f2937' }}; {{ $item->is_completed ? 'text-decoration: line-through;' : '' }} margin: 0; word-break: break-word; white-space: normal;">
+                                            {{ $item->title ?? 'No description' }}
+                                        </p>
                                     </div>
                                 </div>
                             @endforeach
@@ -397,73 +828,89 @@
                             </p>
                         </div>
                     @else
-                     @foreach($displayableTasks as $task)
-    <div 
-        x-show="filter === 'all' || filter === '{{ trim(strtolower($task->status)) }}'" 
-        x-transition
-    >
-        <a href="{{ route('dashboard') }}?task_id={{ $task->id }}"
-           class="task-card"
-           style="display: block; overflow: hidden; border-radius: 0.75rem; border-left: 4px solid 
-                @if($task->status === 'pending') #f59e0b
-                @elseif($task->status === 'in_progress') #3b82f6
-                @elseif($task->status === 'reassigned') #8b5cf6
-                @elseif($task->status === 'reopened') #ea580c
-                @else #64748b
-                @endif;
-                background: linear-gradient(to right, 
-                @if($task->status === 'pending') #fef3c7, #fef9c3
-                @elseif($task->status === 'in_progress') #dbeafe, #bfdbfe
-                @elseif($task->status === 'reassigned') #e9d5ff, #ddd6fe
-                @elseif($task->status === 'reopened') #fed7aa, #fdba74
-                @else #f8fafc, #f1f5f9
-                @endif);
-                padding: 0.75rem;
-                box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-                text-decoration: none;
-                margin-bottom: 0.5rem;"
-        >
-            <div style="display: flex; justify-content: space-between; align-items: start; gap: 0.75rem;">
-                <div style="flex-grow: 1;">
-                    <h5 style="font-size: 0.8125rem; font-weight: 700; color: #1e293b; margin-bottom: 0.125rem;">
-                        {{ $task->title }}
-                    </h5>
+                        @foreach($activeTasks as $task)
+                            <div 
+                                x-show="filter === 'all' || filter === '{{ trim(strtolower($task->status)) }}'" 
+                                x-transition
+                            >
+                                <a href="{{ route('dashboard') }}?task_id={{ $task->id }}"
+                                   class="task-card"
+                                   style="display: block; overflow: hidden; border-radius: 0.75rem; border-left: 4px solid 
+                                        @if($task->status === 'pending') #f59e0b
+                                        @elseif($task->status === 'in_progress') #3b82f6
+                                        @elseif($task->status === 'reassigned') #8b5cf6
+                                        @elseif($task->status === 'reopened') #ea580c
+                                        @elseif($task->status === 'completed') #10b981
+                                        @elseif($task->status === 'unassigned') #6b7280
+                                        @else #64748b
+                                        @endif;
+                                        background: linear-gradient(to right, 
+                                        @if($task->status === 'pending') #fef3c7, #fef9c3
+                                        @elseif($task->status === 'in_progress') #dbeafe, #bfdbfe
+                                        @elseif($task->status === 'reassigned') #e9d5ff, #ddd6fe
+                                        @elseif($task->status === 'reopened') #fed7aa, #fdba74
+                                        @elseif($task->status === 'completed') #d1fae5, #a7f3d0
+                                        @elseif($task->status === 'unassigned') #f3f4f6, #e5e7eb
+                                        @else #f8fafc, #f1f5f9
+                                        @endif);
+                                        padding: 0.75rem;
+                                        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+                                        text-decoration: none;
+                                        margin-bottom: 0.5rem;">
 
-                    @if($task->project)
-                        <p style="font-size: 0.6875rem; color: #475569; display: flex; align-items: center; gap: 0.25rem;">
-                            <i class="mgc_folder_line" style="font-size: 0.6875rem;"></i>
-                            {{ $task->project->name }}
-                        </p>
-                    @endif
-                </div>
+                                    <div style="display: flex; justify-content: space-between; align-items: start; gap: 0.75rem;">
+                                        
+                                        <div style="flex-grow: 1;">
+                                            <div style="display: flex; align-items: center; gap: 0.375rem; margin-bottom: 0.25rem;">
+                                                <h5 style="font-size: 0.8125rem; font-weight: 700; color: #1e293b;">
+                                                    {{ $task->title }}
+                                                </h5>
+                                                
+                                                @if($task->priority === 'urgent')
+                                                    <span class="priority-badge priority-urgent">🔥 urgent</span>
+                                                @elseif($task->priority === 'priority')
+                                                    <span class="priority-badge priority-normal">⚡ priority</span>
+                                                @else
+                                                    <span class="priority-badge priority-low">• normal</span>
+                                                @endif
+                                            </div>
 
-                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem;">
-                    <span style="font-size: 0.6875rem; padding: 0.2rem 0.5rem; border-radius: 9999px; font-weight: 600;
-                        @if($task->status === 'pending') background: #fef3c7; color: #92400e;
-                        @elseif($task->status === 'in_progress') background: #dbeafe; color: #1e40af;
-                        @elseif($task->status === 'reassigned') background: #e9d5ff; color: #6b21a8;
-                        @elseif($task->status === 'reopened') background: #fed7aa; color: #c2410c;
-                        @endif">
-                        {{ ucfirst(str_replace('_', ' ', $task->status)) }}
-                    </span>
+                                            @if($task->project)
+                                                <p style="font-size: 0.6875rem; color: #475569; display: flex; align-items: center; gap: 0.25rem;">
+                                                    <i class="mgc_folder_line" style="font-size: 0.6875rem;"></i>
+                                                    {{ $task->project->name }}
+                                                </p>
+                                            @endif
+                                        </div>
 
-                    @if($task->status === 'reassigned' && isset($task->previousOwner))
-                        <span style="font-size: 0.625rem; background: #e9d5ff; color: #6b21a8; padding: 0.125rem 0.5rem; border-radius: 9999px;">
-                            From: {{ $task->previousOwner->name }}
-                        </span>
-                    @endif
+                                        <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem;">
+                                            <span style="font-size: 0.6875rem; padding: 0.2rem 0.5rem; border-radius: 9999px; font-weight: 600;
+                                                @if($task->status === 'pending') background: #fef3c7; color: #92400e;
+                                                @elseif($task->status === 'in_progress') background: #dbeafe; color: #1e40af;
+                                                @elseif($task->status === 'reassigned') background: #e9d5ff; color: #6b21a8;
+                                                @elseif($task->status === 'reopened') background: #fed7aa; color: #c2410c;
+                                                @elseif($task->status === 'completed') background: #d1fae5; color: #065f46;
+                                                @elseif($task->status === 'unassigned') background: #f3f4f6; color: #374151;
+                                                @endif">
+                                                {{ ucfirst(str_replace('_', ' ', $task->status)) }}
+                                            </span>
 
-                    @if($task->status === 'reopened' && isset($task->reopenedBy))
-                        <span style="font-size: 0.625rem; background: #fed7aa; color: #c2410c; padding: 0.125rem 0.5rem; border-radius: 9999px;">
-                            By: {{ $task->reopenedBy->name }}
-                        </span>
-                    @endif
-                </div>
-            </div>
-        </a>
-    </div>
-@endforeach
+                                            @if($task->status === 'reassigned' && isset($task->previousOwner))
+                                                <span style="font-size: 0.625rem; background: #e9d5ff; color: #6b21a8; padding: 0.125rem 0.5rem; border-radius: 9999px;">
+                                                    From: {{ $task->previousOwner->name }}
+                                                </span>
+                                            @endif
 
+                                            @if($task->status === 'reopened' && isset($task->reopenedBy))
+                                                <span style="font-size: 0.625rem; background: #fed7aa; color: #c2410c; padding: 0.125rem 0.5rem; border-radius: 9999px;">
+                                                    By: {{ $task->reopenedBy->name }}
+                                                </span>
+                                            @endif
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                        @endforeach
                     @endif
                 @endif
             </div>
@@ -510,8 +957,7 @@ function countdownTimer(deadline) {
                 this.timeRemaining = `${hours}h ${minutes}m ${seconds}s`;
             } else {
                 this.timeRemaining = `${minutes}m ${seconds}s`;
-            }
-        },
+            } },
         destroy() {
             clearInterval(this.interval);
         }
@@ -531,7 +977,6 @@ function playCheckSound() {
     audio.play().catch(e => console.log('Audio play failed:', e));
 }
 
-// Confetti Burst/Explosion Animation - Contained in Card
 function triggerConfetti() {
     const canvas = document.getElementById('confetti-canvas');
     if (!canvas) return;
@@ -611,15 +1056,245 @@ function triggerConfetti() {
     drawConfetti();
 }
 
-// Confirmation before checking checkbox
-function confirmTaskCompletion(event) {
-    event.preventDefault();
+// ==================== CUSTOM MODAL FUNCTIONS ====================
+let modalCallback = null;
+let modalItemId = null;
+
+function showConfirmModal(title, message, icon, iconBg, callback) {
+    const modal = document.getElementById('confirmModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalMessage = document.getElementById('modalMessage');
+    const modalIcon = document.getElementById('modalIcon');
     
-    if (confirm('Have you finished this task?')) {
-        event.target.closest('form').submit();
+    modalTitle.textContent = title;
+    modalMessage.textContent = message;
+    modalIcon.textContent = icon;
+    modalIcon.style.background = iconBg;
+    
+    modal.style.display = 'block';
+    modalCallback = callback;
+}
+
+function closeConfirmModal(event) {
+    // Only close if clicking the backdrop or close button
+    if (event && event.target.id !== 'confirmModal' && event.target.closest('#modalContent')) {
+        return;
     }
     
+    const modal = document.getElementById('confirmModal');
+    modal.style.display = 'none';
+    modalCallback = null;
+    modalItemId = null;
+}
+
+function confirmModalAction() {
+    if (modalCallback) {
+        modalCallback();
+    }
+    closeConfirmModal();
+}
+
+function confirmTaskCompletion(event, itemId) {
+    event.preventDefault();
+    
+    modalItemId = itemId;
+    
+    showConfirmModal(
+        'Complete Task Item',
+        'Have you finished this task item? This action will mark it as completed.',
+        '✓',
+        'linear-gradient(135deg, #d1fae5, #a7f3d0)',
+        () => {
+            playCheckSound();
+            document.getElementById('form-item-' + modalItemId).submit();
+        }
+    );
+    
     return false;
+}
+
+// Update accept task forms to use modal
+document.addEventListener('DOMContentLoaded', function() {
+    // Accept task buttons
+    const acceptForms = document.querySelectorAll('form[action*="tasks.accept"]');
+    acceptForms.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const taskType = this.querySelector('button').textContent.trim();
+            
+            showConfirmModal(
+                'Accept Task',
+                `Do you want to accept this task and start working on it?`,
+                '👍',
+                'linear-gradient(135deg, #dbeafe, #bfdbfe)',
+                () => {
+                    this.submit();
+                }
+            );
+        });
+    });
+    
+    // Finish task buttons
+    const finishForms = document.querySelectorAll('form[action*="tasks.finish"]');
+    finishForms.forEach(form => {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            showConfirmModal(
+                'Finish Task',
+                'Are you sure you want to finish this task? It will be submitted for review.',
+                '🎉',
+                'linear-gradient(135deg, #d1fae5, #a7f3d0)',
+                () => {
+                    playCompletionSound();
+                    triggerConfetti();
+                    setTimeout(() => {
+                        this.submit();
+                    }, 500);
+                }
+            );
+        });
+    });
+    
+    initSwipeableFilters();
+    console.log('✅ Task card initialized with card-contained modals');
+});
+
+// Close modal with Escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeConfirmModal();
+    }
+});
+
+// ==================== SWIPEABLE FILTERS ====================
+function initSwipeableFilters() {
+    const scrollContainer = document.getElementById('filter-scroll-container');
+    const wrapper = document.getElementById('filter-scroll-wrapper');
+    const indicators = document.getElementById('scroll-indicators');
+    
+    if (!scrollContainer || !wrapper) return;
+    
+    let isDown = false;
+    let startX;
+    let scrollLeft;
+    
+    // Mouse drag to scroll
+    scrollContainer.addEventListener('mousedown', (e) => {
+        isDown = true;
+        scrollContainer.style.cursor = 'grabbing';
+        startX = e.pageX - scrollContainer.offsetLeft;
+        scrollLeft = scrollContainer.scrollLeft;
+    });
+    
+    scrollContainer.addEventListener('mouseleave', () => {
+        isDown = false;
+        scrollContainer.style.cursor = 'grab';
+    });
+    
+    scrollContainer.addEventListener('mouseup', () => {
+        isDown = false;
+        scrollContainer.style.cursor = 'grab';
+    });
+    
+    scrollContainer.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        e.preventDefault();
+        const x = e.pageX - scrollContainer.offsetLeft;
+        const walk = (x - startX) * 2; // Scroll speed multiplier
+        scrollContainer.scrollLeft = scrollLeft - walk;
+    });
+    
+    // Touch scroll for mobile
+    let touchStartX = 0;
+    let touchScrollLeft = 0;
+    
+    scrollContainer.addEventListener('touchstart', (e) => {
+        touchStartX = e.touches[0].pageX;
+        touchScrollLeft = scrollContainer.scrollLeft;
+    }, { passive: true });
+    
+    scrollContainer.addEventListener('touchmove', (e) => {
+        const touchX = e.touches[0].pageX;
+        const walk = touchStartX - touchX;
+        scrollContainer.scrollLeft = touchScrollLeft + walk;
+    }, { passive: true });
+    
+    // Update scroll indicators
+    function updateScrollIndicators() {
+        const scrollWidth = scrollContainer.scrollWidth;
+        const clientWidth = scrollContainer.clientWidth;
+        const scrollLeft = scrollContainer.scrollLeft;
+        
+        // Update fade indicators
+        if (scrollLeft > 10) {
+            wrapper.classList.add('can-scroll-left');
+        } else {
+            wrapper.classList.remove('can-scroll-left');
+        }
+        
+        if (scrollLeft < scrollWidth - clientWidth - 10) {
+            wrapper.classList.add('can-scroll-right');
+        } else {
+            wrapper.classList.remove('can-scroll-right');
+        }
+        
+        // Update dots
+        if (scrollWidth > clientWidth) {
+            const totalDots = 3;
+            const scrollPercent = scrollLeft / (scrollWidth - clientWidth);
+            const activeDot = Math.round(scrollPercent * (totalDots - 1));
+            
+            // Create dots if not exist
+            if (indicators && indicators.children.length === 0) {
+                for (let i = 0; i < totalDots; i++) {
+                    const dot = document.createElement('div');
+                    dot.className = 'scroll-dot';
+                    indicators.appendChild(dot);
+                }
+            }
+            
+            // Update active dot
+            if (indicators) {
+                Array.from(indicators.children).forEach((dot, index) => {
+                    if (index === activeDot) {
+                        dot.classList.add('active');
+                    } else {
+                        dot.classList.remove('active');
+                    }
+                });
+            }
+        }
+    }
+    
+    // Listen to scroll events
+    scrollContainer.addEventListener('scroll', updateScrollIndicators);
+    
+    // Initial update
+    updateScrollIndicators();
+    
+    // Update on window resize
+    window.addEventListener('resize', updateScrollIndicators);
+    
+    // Show swipe hint if scrollable
+    const swipeHint = document.getElementById('swipe-hint');
+    if (swipeHint && scrollContainer.scrollWidth > scrollContainer.clientWidth) {
+        // Check if user has seen hint before
+        const hasSeenHint = localStorage.getItem('filter-swipe-hint-seen');
+        if (!hasSeenHint) {
+            setTimeout(() => {
+                swipeHint.style.display = 'block';
+            }, 500);
+            // Hide after animation and mark as seen
+            setTimeout(() => {
+                swipeHint.style.display = 'none';
+                localStorage.setItem('filter-swipe-hint-seen', 'true');
+            }, 3500);
+        }
+    }
+    
+    console.log('✅ Swipeable filters initialized - Drag or swipe to scroll!');
 }
 </script>
 

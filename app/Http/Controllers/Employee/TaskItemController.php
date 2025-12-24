@@ -20,24 +20,21 @@ class TaskItemController extends Controller
      */
     public function toggle(TaskItem $item)
     {
-        // 🔄 Always load fresh task relation
+        // ✅ Load task with project relationship
         $item->load('task.project');
         $task = $item->task;
 
-        // 🔐 Security: task must be assigned to this employee
-        if ((int) $task->assigned_to_id !== (int) Auth::id()) {
-            abort(403, 'You are not allowed to modify this task.');
+        // 🔐 Security - Verify ownership
+        if ((int) $task->assigned_to_id !== (int) auth()->id()) {
+            abort(403, 'Unauthorized to modify this task item.');
         }
 
-        // 🚫 Employee can ONLY update checklist if task is active
-        if (! in_array($task->status, ['in_progress', 'reopened'])) {
-            return back()->with(
-                'info',
-                'You must accept the task first before updating the checklist.'
-            );
+        // 🔒 Only allow editing active tasks
+        if (! in_array($task->status, ['in_progress', 'reopened', 'reassigned'])) {
+            return back()->with('error', 'Cannot modify items in current task status.');
         }
 
-        // ✅ Toggle checklist item
+        // ✅ Toggle item completion
         $item->update([
             'is_completed' => ! $item->is_completed,
         ]);
@@ -50,6 +47,11 @@ class TaskItemController extends Controller
             $this->taskService->recalcProjectProgress($task->project);
         }
 
-        return back()->with('success', 'Checklist updated.');
+        // ✅ Success message
+        $message = $item->is_completed 
+            ? '✅ Checklist item completed!' 
+            : '⬜ Checklist item unchecked.';
+
+        return back()->with('success', $message);
     }
 }

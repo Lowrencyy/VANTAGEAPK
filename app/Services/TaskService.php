@@ -15,42 +15,24 @@ class TaskService
      * - Status transitions (pending → in_progress → in_review → completed)
      *   ay hinahandle ng controllers, HINDI dito.
      */
-    public function recalcTaskProgress(Task $task): void
-    {
-        // ensure relationship loaded once
-        $task->loadMissing('items');
+public function recalcTaskProgress(Task $task): void
+{
+    $total = $task->items()->count();
 
-        $total = $task->items->count();
-
-        if ($total === 0) {
-            // wala pang checklist, huwag pakialaman progress/status
-            return;
-        }
-
-        $completed = $task->items->where('is_completed', true)->count();
-
-        $percent = $total > 0 ? (int) round(($completed / $total) * 100) : 0;
-
-        // clamp 0–100 just in case
-        if ($percent < 0) {
-            $percent = 0;
-        } elseif ($percent > 100) {
-            $percent = 100;
-        }
-
-        $task->progress = $percent;
-
-        // ❗ HUWAG mag-auto set ng status = completed dito.
-        // Employee flow:
-        //   pending      → accept          → in_progress  (Employee\TaskController@accept)
-        //   in_progress  → finish click    → in_review    (Employee\TaskController@finish)
-        //   in_review    → approve by PM   → completed    (Admin/PM controller)
-        //
-        // So dito, progress lang ang galawin.
-        if ($task->isDirty('progress')) {
-            $task->save();
-        }
+    if ($total === 0) {
+        $task->update(['progress' => 0]);
+        return;
     }
+
+    $completed = $task->items()->where('is_completed', true)->count();
+
+    $percent = (int) round(($completed / $total) * 100);
+
+    $task->update([
+        'progress' => $percent,
+    ]);
+}
+
 
     /**
      * Recalculate project progress based on its tasks.
