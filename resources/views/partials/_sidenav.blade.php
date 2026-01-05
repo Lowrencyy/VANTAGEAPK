@@ -52,6 +52,8 @@
                     </a>
                 </li>
 
+                
+
                 <li class="menu-item">
                     <a href="#" class="menu-link">
                         <span class="menu-icon"><i class="mgc_folder_2_line"></i></span>
@@ -73,27 +75,7 @@
                     </a>
                 </li>
 
-                {{-- Project section for employees (read-only / future use) --}}
-                <li class="menu-item">
-                    <a href="javascript:void(0)" data-fc-type="collapse" class="menu-link">
-                        <span class="menu-icon"><i class="mgc_building_2_line"></i></span>
-                        <span class="menu-text">Project</span>
-                        <span class="menu-arrow"></span>
-                    </a>
-
-                    <ul class="sub-menu hidden">
-                        <li class="menu-item">
-                            <a href="{{ route('employee.tasks.index') }}" class="menu-link">
-                                <span class="menu-text">My Project Tasks</span>
-                            </a>
-                        </li>
-                        <li class="menu-item">
-                            <a href="#" class="menu-link">
-                                <span class="menu-text">Detail (coming soon)</span>
-                            </a>
-                        </li>
-                    </ul>
-                </li>
+             
             @endif
 
             {{-- ================== PROJECT MANAGER MENU ================== --}}
@@ -289,7 +271,14 @@
                 <li class="menu-title">Administration</li>
 
                 <li class="menu-item">
-                    <a href="{{ route('admin.dashboard') }}" class="menu-link">
+    <a href="{{ route('admin.departments.index') }}" class="menu-link">
+        <span class="menu-icon"><i class="mgc_building_2_line"></i></span>
+        <span class="menu-text">Departments</span>
+    </a>
+</li>
+
+                <li class="menu-item">
+                    <a href="{{ route('admin.usersmanagement') }}" class="menu-link">
                         <span class="menu-icon"><i class="mgc_user_add_line"></i></span>
                         <span class="menu-text">User Management</span>
                     </a>

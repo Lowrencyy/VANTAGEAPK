@@ -14,36 +14,60 @@ class ProjectController extends Controller
     /**
      * List all projects (ADMIN).
      */
-    public function index()
-    {
-        $projects = Project::with('manager')->latest()->paginate(10);
+public function index()
+{
+    $projects = Project::with('manager')->latest()->paginate(10);
 
-        $projectManagers = User::whereIn('role', [
-            User::ROLE_PROJECT_MANAGER,
-            User::ROLE_EXECUTIVES,
-        ])->orderBy('name')->get();
+    $projectManagers = User::whereIn('role', [
+        User::ROLE_PROJECT_MANAGER,
+        User::ROLE_EXECUTIVES,
+    ])->orderBy('name', 'desc')->get();
 
-        // ✅ ALWAYS provide safe collections to Blade
-        $assignableUsers = collect();
+    $assignableUsers = collect();
 
-        return view(
-            'dashboards.admin.projects.index',
-            compact('projects', 'projectManagers', 'assignableUsers')
-        );
-    }
+    // Dashboard stats
+    $totalProjects     = Project::count();
+    $ongoingProjects   = Project::where('status', 'in_progress')->count();
+    $completedProjects = Project::where('status', 'completed')->count();
+    $pausedProjects    = Project::where('status', 'on_hold')->count();
+    $canceledProjects  = Project::where('status', 'canceled')->count();
+
+    return view(
+        'dashboards.admin.projects.index',
+        compact(
+            'projects',
+            'projectManagers',
+            'assignableUsers',
+            'totalProjects',
+            'ongoingProjects',
+            'completedProjects',
+            'pausedProjects',
+            'canceledProjects'
+        )
+    );
+}
+
 
     /**
      * Show project details.
      */
     public function show(Project $project)
     {
+        // 🔥 FIXED: Changed 'assignee' to 'assignedTo'
         $project->load([
-            'manager',
+            'tasks' => function($query) {
+                $query->orderByRaw("
+                    CASE 
+                        WHEN status = 'completed' THEN approved_at
+                        ELSE created_at
+                    END DESC
+                ");
+            },
+            'tasks.assignedTo',  // ← FIXED: was 'assignee'
             'tasks.items',
-            'tasks.assignedTo',
-            'tasks.previousOwner',
-            'tasks.reopenedBy',
-            'team',
+            'creator',
+            'manager',
+            'team'
         ]);
 
         // TEAM MEMBERS

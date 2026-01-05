@@ -1499,22 +1499,21 @@
 
     <!-- ✅ Task Progress Logic + Auto move checked tasks to bottom -->
 <!-- ✅ Task Progress Logic + Auto move checked tasks to bottom + MODAL confirm -->
-
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    
+
     /* ==========================================================
      * 🔘 3-DOTS DROPDOWN TOGGLE
      * ========================================================== */
     const dropdownToggles = document.querySelectorAll('[data-fc-type="dropdown"]');
-    
+
     dropdownToggles.forEach(function(toggle) {
         toggle.addEventListener('click', function(e) {
             e.preventDefault();
             e.stopPropagation();
-            
+
             const menu = this.nextElementSibling;
-            
+
             if (menu && menu.classList.contains('fc-dropdown')) {
                 document.querySelectorAll('.fc-dropdown').forEach(function(otherMenu) {
                     if (otherMenu !== menu) {
@@ -1522,13 +1521,13 @@ document.addEventListener('DOMContentLoaded', function () {
                         otherMenu.classList.remove('fc-dropdown-open');
                     }
                 });
-                
+
                 menu.classList.toggle('hidden');
                 menu.classList.toggle('fc-dropdown-open');
             }
         });
     });
-    
+
     document.addEventListener('click', function(e) {
         if (!e.target.closest('[data-fc-type="dropdown"]') && !e.target.closest('.fc-dropdown')) {
             document.querySelectorAll('.fc-dropdown').forEach(function(menu) {
@@ -1538,8 +1537,9 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
+
     /* ==========================================================
-     * ✅ TASK CHECKBOX MODAL CONFIRMATION
+     * ✅ TASK CHECKBOX MODAL + AJAX TOGGLE (NO PAGE NAVIGATION)
      * ========================================================== */
     const modal = document.getElementById('task-modal');
     const modalText = document.getElementById('task-modal-text');
@@ -1553,11 +1553,10 @@ document.addEventListener('DOMContentLoaded', function () {
     function openModal(titleText) {
         if (!modal || !modalText) return;
 
-        if (titleText) {
-            modalText.textContent = 'You already finished "' + titleText.trim() + '". Mark as completed?';
-        } else {
-            modalText.textContent = 'You already finished this task. Mark as completed?';
-        }
+        modalText.textContent = titleText
+            ? 'You already finished "' + titleText.trim() + '". Mark as completed?'
+            : 'You already finished this task. Mark as completed?';
+
         modal.classList.remove('hidden');
     }
 
@@ -1568,15 +1567,21 @@ document.addEventListener('DOMContentLoaded', function () {
         pendingForm = null;
     }
 
+    // ✅ BLOCK any normal submit (para hindi mag JSON page)
+    document.querySelectorAll('form.task-toggle-form').forEach(function(form){
+        form.addEventListener('submit', function(e){
+            e.preventDefault();
+        });
+    });
+
     // Attach listeners to all task checkboxes
     const taskCheckboxes = document.querySelectorAll('.employee-task-checkbox');
-    
+
     taskCheckboxes.forEach(function(checkbox) {
         if (checkbox.disabled) return;
 
         checkbox.addEventListener('change', function(e) {
-            e.preventDefault();
-
+            // NOTE: wag submit dito. Modal + fetch lang.
             if (this.checked) {
                 const taskRow = this.closest('[data-task-row]');
                 const titleEl = taskRow ? taskRow.querySelector('h5') : null;
@@ -1591,35 +1596,80 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // YES button - submit the form
-    if (modalYes) {
-        modalYes.addEventListener('click', function() {
-            if (pendingForm) {
-                pendingForm.submit();
+    async function postToggle(form) {
+        if (!form) throw new Error('No form found');
+
+        const url = form.getAttribute('action');
+        const token = form.querySelector('input[name="_token"]')?.value;
+
+        const res = await fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': token,
             }
-            closeModal();
+        });
+
+        // try parse json safely
+        const contentType = res.headers.get('content-type') || '';
+        let data = null;
+
+        if (contentType.includes('application/json')) {
+            data = await res.json();
+        } else {
+            // if server returned HTML, treat as fail-safe and just reload
+            return { success: true, forceReload: true };
+        }
+
+        if (!res.ok || !data || data.success !== true) {
+            const msg = data?.message || 'Failed to toggle item.';
+            throw new Error(msg);
+        }
+
+        return data;
+    }
+
+    // YES -> AJAX toggle then reload
+    if (modalYes) {
+        modalYes.addEventListener('click', async function() {
+            try {
+                const data = await postToggle(pendingForm);
+
+                closeModal();
+
+                // easiest: reload to refresh progress UI
+                window.location.reload();
+
+            } catch (err) {
+                console.error(err);
+                alert(err.message || 'Error toggling item');
+
+                // revert checkbox
+                if (pendingCheckbox) pendingCheckbox.checked = false;
+
+                closeModal();
+            }
         });
     }
 
-    // NO button - uncheck the checkbox
+    // NO -> uncheck
     if (modalNo) {
         modalNo.addEventListener('click', function() {
-            if (pendingCheckbox) {
-                pendingCheckbox.checked = false;
-            }
+            if (pendingCheckbox) pendingCheckbox.checked = false;
             closeModal();
         });
     }
 
-    // X close button - same as NO
+    // X close -> uncheck
     if (modalClose) {
         modalClose.addEventListener('click', function() {
-            if (pendingCheckbox) {
-                pendingCheckbox.checked = false;
-            }
+            if (pendingCheckbox) pendingCheckbox.checked = false;
             closeModal();
         });
     }
+
 
     /* ==========================================================
      * ⏰ EMPLOYEE TIME + SIGN IN WIDGET
@@ -1708,18 +1758,6 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    function confirmTaskCompletion(event) {
-    event.preventDefault();
-
-    if (confirm('Have you finished this checklist item?')) {
-        event.target.closest('form').submit();
-
-        setTimeout(() => {
-            window.location.reload();
-        }, 350);
-    }
-    return false;
-}
 
     /* ==========================================================
      * 📋 ATTENDANCE FILTER
@@ -1747,11 +1785,7 @@ document.addEventListener('DOMContentLoaded', function () {
             btn.addEventListener('click', function () {
                 const selected = this.dataset.filter;
 
-                if (currentFilter === selected) {
-                    currentFilter = 'all';
-                } else {
-                    currentFilter = selected;
-                }
+                currentFilter = (currentFilter === selected) ? 'all' : selected;
 
                 filterButtons.forEach(function (b) {
                     b.classList.remove('ring-1', 'ring-primary', 'bg-primary/5', 'dark:bg-primary/15');
@@ -1767,6 +1801,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
         applyAttendanceFilter();
     }
+
 
     /* ==========================================================
      * 📄 HR REQUEST FILTER & MODAL
@@ -1794,11 +1829,7 @@ document.addEventListener('DOMContentLoaded', function () {
             btn.addEventListener('click', function () {
                 const selected = this.dataset.filter;
 
-                if (currentHrFilter === selected) {
-                    currentHrFilter = 'all';
-                } else {
-                    currentHrFilter = selected;
-                }
+                currentHrFilter = (currentHrFilter === selected) ? 'all' : selected;
 
                 hrFilterButtons.forEach(function (b) {
                     b.classList.remove('ring-1', 'ring-primary', 'bg-primary/5', 'dark:bg-primary/15');
@@ -1829,7 +1860,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     function setStatusPill(statusText) {
         const base = 'inline-flex items-center px-2.5 py-1 rounded-full text-[11px] ';
-        const status = statusText.toLowerCase();
+        const status = (statusText || '').toLowerCase();
 
         if (status.includes('pending')) {
             hrModalStatusPill.className = base + 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-200';
@@ -1841,7 +1872,7 @@ document.addEventListener('DOMContentLoaded', function () {
             hrModalStatusPill.className = base + 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200';
         }
 
-        hrModalStatusPill.textContent = 'Status: ' + statusText;
+        hrModalStatusPill.textContent = 'Status: ' + (statusText || '—');
     }
 
     function openHrModal(data) {
@@ -1881,19 +1912,14 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    if (hrModalClose) {
-        hrModalClose.addEventListener('click', closeHrModal);
-    }
-    if (hrModalCloseFooter) {
-        hrModalCloseFooter.addEventListener('click', closeHrModal);
-    }
+    if (hrModalClose) hrModalClose.addEventListener('click', closeHrModal);
+    if (hrModalCloseFooter) hrModalCloseFooter.addEventListener('click', closeHrModal);
 
     if (hrModal) {
         hrModal.addEventListener('click', function (e) {
-            if (e.target === hrModal) {
-                closeHrModal();
-            }
+            if (e.target === hrModal) closeHrModal();
         });
     }
+
 });
 </script>

@@ -19,34 +19,40 @@ class User extends Authenticatable
     const ROLE_NORMAL_EMPLOYEE = 'NORMAL_EMPLOYEE';
     const ROLE_VISITOR         = 'VISITOR';
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
     protected $fillable = [
         'name',
         'email',
         'password',
+
+        'first_name',
+        'last_name',
+
+        // ✅ IMPORTANT: ito ang kulang kaya NULL
+        'department_id',
+
+        // Optional kung meron ka talagang column na `department` (string) sa DB.
+        // Kung ayaw mo na gamitin, pwede mo alisin.
+        'department',
+
+        'position',
+        'join_date',
+        'employment_type',
+        'location',
+        'work_location',
+        'shift_schedule',
+
+        // ✅ reporting_to_user_id ang gamit mo sa form/controller
+        'reporting_to_user_id',
+
+        'team_id',
         'role',
-        // 'supervisor_id', // i-uncomment mo lang pag nadagdag mo na sa migration
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var array<int, string>
-     */
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
-    /**
-     * The attributes that should be cast.
-     *
-     * @var array<string, string>
-     */
     protected $casts = [
         'email_verified_at' => 'datetime',
         'password'          => 'hashed',
@@ -54,27 +60,41 @@ class User extends Authenticatable
 
     // === RELATIONSHIPS ===
 
-    // Supervisor relationship (optional)
-    public function supervisor()
+    // ✅ If may `department_id` column ka sa users table
+    public function department()
     {
-        return $this->belongsTo(User::class, 'supervisor_id');
+        return $this->belongsTo(\App\Models\Department::class, 'department_id');
     }
 
-    // Downlines / subordinates (optional)
+    // ✅ Pivot members (department_user)
+    public function departments()
+    {
+        return $this->belongsToMany(\App\Models\Department::class, 'department_user')
+            ->withPivot('member_role')
+            ->withTimestamps();
+    }
+
+    public function team()
+    {
+        return $this->belongsTo(\App\Models\Team::class, 'team_id');
+    }
+
+
+
     public function downlines()
     {
-        return $this->hasMany(User::class, 'supervisor_id');
+        return $this->hasMany(User::class, 'reporting_to_user_id');
     }
 
-    // Tasks assigned BY this user
-    public function tasksAssigned()
-    {
-        return $this->hasMany(\App\Models\Task::class, 'assigned_by');
-    }
+    public function supervisor()
+{
+    return $this->belongsTo(User::class, 'reporting_to_user_id');
+}
 
-    // Tasks assigned TO this user
-    public function tasks()
-    {
-        return $this->hasMany(\App\Models\Task::class, 'assigned_to');
-    }
+public function reportingTo()
+{
+    return $this->belongsTo(User::class, 'reporting_to_user_id');
+}
+
+
 }
