@@ -139,5 +139,22 @@
     {{-- ✅ For page-specific scripts (para hindi ka mag duplicate import sa mga pages) --}}
     @stack('scripts')
 
+    {{-- uncommend this if its already in production  --}}
+    {{-- <script>
+
+  // Disable right-click
+  document.addEventListener('contextmenu', e => e.preventDefault());
+
+  // Block some key shortcuts
+  document.addEventListener('keydown', e => {
+    if (
+      e.ctrlKey && ['u', 's', 'p', 'c'].includes(e.key.toLowerCase()) || // Ctrl+U, Ctrl+S, etc.
+      e.key === 'F12'
+    ) {
+      e.preventDefault();
+    }
+  });
+</script> --}}
+
 </body>
 </html>

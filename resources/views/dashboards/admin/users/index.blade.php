@@ -61,7 +61,7 @@
                             <th class="px-4 py-3">Position</th>
                             <th class="px-4 py-3">Employment Type</th>
                             <th class="px-4 py-3">Location</th>
-                            <th class="px-4 py-3">Work Location</th>
+                            <th class="px-4 py-3">Work Type</th>
                             <th class="px-4 py-3">Role</th>
                             <th class="px-4 py-3 w-[180px]">Actions</th>
                         </tr>
@@ -214,7 +214,7 @@
                                         </div>
 
                                         <div>
-                                            <label class="block text-xs font-semibold text-slate-800">Work Location</label>
+                                            <label class="block text-xs font-semibold text-slate-800">Work Type</label>
                                             <select name="work_location"
                                                     class="mt-1 w-full rounded-xl border-slate-200 focus:border-indigo-400 focus:ring-indigo-200">
                                                 <option value="" @selected(empty($u->work_location))>—</option>

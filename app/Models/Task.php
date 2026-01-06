@@ -125,5 +125,25 @@ public function getProgressAttribute()
     $completed = $this->items->where('is_completed', 1)->count();
     return round(($completed / $total) * 100);
 }
+public function getStatusKeyAttribute(): string
+{
+    $key = strtolower(trim($this->status ?? ''));
+    $key = str_replace([' ', '-'], '_', $key);
+
+    // map common variants -> canonical
+    if (in_array($key, ['finished', 'finishedtask', 'finished_task', 'done'])) {
+        return 'completed';
+    }
+
+    if (in_array($key, ['inreview', 'in_review', 'in_review_task', 'in_reviewed', 'in review'])) {
+        return 'in_review';
+    }
+
+    if (in_array($key, ['inprogress', 'in_progress', 'in progress'])) {
+        return 'in_progress';
+    }
+
+    return $key; // pending, reassigned, reopened, unassigned, not_started, etc
+}
 
 }

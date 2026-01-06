@@ -312,22 +312,28 @@ Route::middleware(['auth', 'role:NORMAL_EMPLOYEE,HR,ACCOUNTING,PROJECT_MANAGER']
 
 // all employee profile 
 
+
+// employee profile
 Route::middleware(['auth'])->group(function () {
 
-    // SHOW PAGE
-    Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
-Route::get('/my-profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
-Route::put('/my-profile', [ProfileController::class, 'update'])->name('profile.update');
+    // ✅ Pages
+    Route::get('/profile',        [ProfileController::class, 'show'])->name('profile.show');
+    Route::get('/profile/edit',   [ProfileController::class, 'edit'])->name('profile.edit');
 
-    // UPDATES (per-card)
+    // ✅ One-save update (recommended)
+    Route::put('/profile',        [ProfileController::class, 'update'])->name('profile.update');
+
+    // ✅ OPTIONAL: per-card updates (kung gagamitin mo pa)
     Route::put('/profile/personal',     [ProfileController::class, 'updatePersonal'])->name('profile.personal.update');
     Route::put('/profile/employment',   [ProfileController::class, 'updateEmployment'])->name('profile.employment.update');
     Route::put('/profile/skills',       [ProfileController::class, 'updateSkills'])->name('profile.skills.update');
     Route::put('/profile/workhistory',  [ProfileController::class, 'updateWorkHistory'])->name('profile.workhistory.update');
     Route::put('/profile/emergency',    [ProfileController::class, 'updateEmergency'])->name('profile.emergency.update');
 
+    // ✅ Optional placeholders (para di 404 sa dropdown)
+    Route::get('/profile/password', fn () => 'Change Password page')->name('profile.password');
+    Route::get('/profile/security', fn () => 'Security & Privacy page')->name('profile.security');
 });
-
 /*
 |--------------------------------------------------------------------------
 | AUTH

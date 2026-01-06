@@ -17,28 +17,30 @@ class DashboardController extends Controller
 
         switch ($user->role) {
 
+            /* ========================= ADMIN ========================= */
             case User::ROLE_ADMIN:
-                // Admin projects dashboard data
+
                 $projects = Project::with(['tasks', 'manager'])
                     ->orderBy('created_at', 'desc')
                     ->paginate(12);
 
-                $projectManagers = User::whereIn('role', ['ADMIN', 'EXECUTIVES', 'PROJECT_MANAGER'])
+                $projectManagers = User::whereIn('role', [
+                        User::ROLE_ADMIN,
+                        User::ROLE_EXECUTIVES,
+                        User::ROLE_PROJECT_MANAGER
+                    ])
                     ->orderBy('name')
                     ->get();
 
-                // --- ALSO LOAD TASK DATA (so admin blade + partials won't crash) ---
                 $allTasks = Task::where('assigned_to_id', $user->id)
-                    ->orderByRaw("FIELD(priority, 'urgent', 'priority', 'not_priority')")
+                    ->orderByRaw("FIELD(priority, 'urgent', 'high', 'medium', 'low')")
                     ->orderBy('due_date')
                     ->get();
 
-                // Filter out completed and in_review tasks
                 $activeTasks = $allTasks->filter(function ($task) {
                     return !in_array($task->status, ['completed', 'in_review']);
                 });
 
-                // Selected task logic (same style as employee)
                 $taskId = request('task_id');
                 $selectedTask = null;
 
@@ -55,18 +57,30 @@ class DashboardController extends Controller
                     }
                 }
 
-                // Keep both variable names to match your blades/partials
                 $tasks = $activeTasks;
 
-                // ✅ departments + teams (for admin dashboard blade)
                 $departments = Department::with('head')
                     ->orderBy('name')
                     ->get();
 
-                // ✅ FIX: remove orderBy('name') because teams table may not have name column
                 $teams = Team::with('leader')
                     ->get()
-                    ->groupBy('department_id'); // so $teams[$deptId] works
+                    ->groupBy('department_id');
+
+                /* ✅ ADMIN TASK COUNTS (safe if reused) */
+                $taskCounts = Task::where('assigned_to_id', $user->id)
+                    ->selectRaw("
+                        COUNT(*) as total,
+                        SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending,
+                        SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as in_progress,
+                        SUM(CASE WHEN status = 'in_review' THEN 1 ELSE 0 END) as in_review,
+                        SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed
+                    ")
+                    ->first();
+
+                $ongoing = (int)($taskCounts->pending ?? 0)
+                    + (int)($taskCounts->in_progress ?? 0)
+                    + (int)($taskCounts->in_review ?? 0);
 
                 return view('dashboards.admin.index', compact(
                     'user',
@@ -76,53 +90,52 @@ class DashboardController extends Controller
                     'activeTasks',
                     'selectedTask',
                     'departments',
-                    'teams'
+                    'teams',
+                    'taskCounts',
+                    'ongoing'
                 ));
 
+            /* ========================= EXECUTIVE ========================= */
             case User::ROLE_EXECUTIVES:
-                return view('dashboards.executives', compact('user'));
+                return view('dashboards.executive.index', compact('user'));
 
+            /* ========================= VISITOR ========================= */
             case User::ROLE_VISITOR:
                 return view('dashboards.visitor', compact('user'));
 
-            // ==================== ALL EMPLOYEES SEE TASK DASHBOARD ====================
+            /* ========================= EMPLOYEES ========================= */
             case User::ROLE_HR:
             case User::ROLE_ACCOUNTING:
             case User::ROLE_PROJECT_MANAGER:
             case User::ROLE_NORMAL_EMPLOYEE:
             default:
-                // Load all tasks assigned to this employee
+
                 $allTasks = Task::where('assigned_to_id', $user->id)
-                    ->orderByRaw("FIELD(priority, 'urgent', 'priority', 'not_priority')")
+                    ->orderByRaw("FIELD(priority, 'urgent', 'high', 'medium', 'low')")
                     ->orderBy('due_date')
                     ->get();
 
-                // Filter out completed and in_review tasks
                 $activeTasks = $allTasks->filter(function ($task) {
                     return !in_array($task->status, ['completed', 'in_review']);
                 });
 
-                // Get selected task
                 $taskId = request('task_id');
                 $selectedTask = null;
 
                 if ($taskId) {
-                    // Load from DB with items relationship
                     $selectedTask = Task::with('items')
                         ->where('assigned_to_id', $user->id)
                         ->find($taskId);
                 } else {
-                    // Get first pending/reassigned/reopened task
                     $firstTask = $activeTasks->whereIn('status', ['pending', 'reassigned', 'reopened'])->first()
                         ?? $activeTasks->first();
 
                     if ($firstTask) {
-                        // Load from DB with items relationship
                         $selectedTask = Task::with('items')->find($firstTask->id);
                     }
                 }
 
-                // Calculate summary
+                /* ===== SUMMARY (checklist progress) ===== */
                 $totalItems = 0;
                 $completedItems = 0;
                 $percent = 0;
@@ -130,7 +143,7 @@ class DashboardController extends Controller
                 if ($selectedTask && $selectedTask->items->count() > 0) {
                     $totalItems = $selectedTask->items->count();
                     $completedItems = $selectedTask->items->where('is_completed', true)->count();
-                    $percent = $totalItems > 0 ? round(($completedItems / $totalItems) * 100) : 0;
+                    $percent = round(($completedItems / $totalItems) * 100);
                 }
 
                 $summary = [
@@ -140,12 +153,31 @@ class DashboardController extends Controller
                     'percent'         => $percent,
                 ];
 
+                /* ✅ DASHBOARD COUNTS (FOR YOUR CARDS) */
+                $taskCounts = Task::where('assigned_to_id', $user->id)
+                    ->selectRaw("
+                        COUNT(*) as total,
+                        SUM(CASE WHEN status = 'pending' THEN 1 ELSE 0 END) as pending,
+                        SUM(CASE WHEN status = 'in_progress' THEN 1 ELSE 0 END) as in_progress,
+                        SUM(CASE WHEN status = 'in_review' THEN 1 ELSE 0 END) as in_review,
+                        SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed
+                    ")
+                    ->first();
+
+                $ongoing = (int)($taskCounts->pending ?? 0)
+                    + (int)($taskCounts->in_progress ?? 0)
+                    + (int)($taskCounts->in_review ?? 0);
+
                 return view('dashboards.employee.index', [
                     'user'         => $user,
                     'tasks'        => $activeTasks,
                     'activeTasks'  => $activeTasks,
                     'selectedTask' => $selectedTask,
                     'summary'      => $summary,
+
+                    // ✅ for dashboard cards
+                    'taskCounts'   => $taskCounts,
+                    'ongoing'      => $ongoing,
                 ]);
         }
     }

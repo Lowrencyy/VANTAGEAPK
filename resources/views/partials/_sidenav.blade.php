@@ -85,7 +85,15 @@
                 <li class="menu-item">
                     <a href="{{ route('dashboard') }}" class="menu-link">
                         <span class="menu-icon"><i class="mgc_home_3_line"></i></span>
-                        <span class="menu-text">Project Manager Dashboard</span>
+                        <span class="menu-text">Employee Dashboard</span>
+                    </a>
+                </li>
+
+                       <li class="menu-item">
+                    {{-- Employee task dashboard (list of tasks assigned to user) --}}
+                    <a href="{{ route('employee.tasks.index') }}" class="menu-link">
+                        <span class="menu-icon"><i class="mgc_calendar_line"></i></span>
+                        <span class="menu-text">Task Dashboard</span>
                     </a>
                 </li>
 
@@ -99,29 +107,14 @@
                     </a>
                 </li>
 
-                {{-- Optional: nested project menu for future expansion --}}
-                <li class="menu-item">
-                    <a href="javascript:void(0)" data-fc-type="collapse" class="menu-link">
-                        <span class="menu-icon"><i class="mgc_building_2_line"></i></span>
-                        <span class="menu-text">Project</span>
-                        <span class="menu-arrow"></span>
+                    <li class="menu-item">
+                    <a href="#" class="menu-link">
+                        <span class="menu-icon"><i class="mgc_coupon_line"></i></span>
+                        <span class="menu-text">Tickets</span>
                     </a>
-
-                    <ul class="sub-menu hidden">
-                        <li class="menu-item">
-                            {{-- List of projects assigned to this PM --}}
-                            <a href="{{ route('pm.projects.index') }}" class="menu-link">
-                                <span class="menu-text">List</span>
-                            </a>
-                        </li>
-                        <li class="menu-item">
-                            <a href="#" class="menu-link">
-                                <span class="menu-text">Detail (coming soon)</span>
-                            </a>
-                        </li>
-                    </ul>
                 </li>
 
+          
                 <li class="menu-item">
                     <a href="#" class="menu-link">
                         <span class="menu-icon"><i class="mgc_folder_2_line"></i></span>
@@ -156,6 +149,13 @@
                         <span class="menu-text">Payroll</span>
                     </a>
                 </li>
+
+                    <li class="menu-item">
+                    <a href="#" class="menu-link">
+                        <span class="menu-icon"><i class="mgc_coupon_line"></i></span>
+                        <span class="menu-text">Tickets</span>
+                    </a>
+                </li>
             @endif
 
             {{-- ================== ACCOUNTING MENU ================== --}}
@@ -182,6 +182,13 @@
                     <a href="#" class="menu-link">
                         <span class="menu-icon"><i class="mgc_receipt_line"></i></span>
                         <span class="menu-text">Accounts Receivable</span>
+                    </a>
+                </li>
+
+                    <li class="menu-item">
+                    <a href="#" class="menu-link">
+                        <span class="menu-icon"><i class="mgc_coupon_line"></i></span>
+                        <span class="menu-text">Tickets</span>
                     </a>
                 </li>
             @endif
@@ -211,6 +218,13 @@
                     <a href="#" class="menu-link">
                         <span class="menu-icon"><i class="mgc_task_2_line"></i></span>
                         <span class="menu-text">Project Progress View</span>
+                    </a>
+                </li>
+
+                    <li class="menu-item">
+                    <a href="#" class="menu-link">
+                        <span class="menu-icon"><i class="mgc_coupon_line"></i></span>
+                        <span class="menu-text">Tickets</span>
                     </a>
                 </li>
 
@@ -276,6 +290,8 @@
         <span class="menu-text">Departments</span>
     </a>
 </li>
+
+
 
                 <li class="menu-item">
                     <a href="{{ route('admin.usersmanagement') }}" class="menu-link">

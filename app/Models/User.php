@@ -24,28 +24,45 @@ class User extends Authenticatable
         'email',
         'password',
 
+        // ✅ name parts
         'first_name',
         'last_name',
 
-        // ✅ IMPORTANT: ito ang kulang kaya NULL
+        // ✅ org info
         'department_id',
-
-        // Optional kung meron ka talagang column na `department` (string) sa DB.
-        // Kung ayaw mo na gamitin, pwede mo alisin.
-        'department',
-
+        'department',          // optional kung may column ka talaga sa DB
         'position',
         'join_date',
         'employment_type',
         'location',
         'work_location',
         'shift_schedule',
-
-        // ✅ reporting_to_user_id ang gamit mo sa form/controller
-        'reporting_to_user_id',
-
         'team_id',
         'role',
+
+        // ✅ supervisor
+        'reporting_to_user_id',
+
+        // ✅ PROFILE FIELDS (new)
+        'birthday',
+        'gender',
+        'marital_status',
+        'nationality',
+        'blood_type',
+        'address',
+        'profile_photo',
+
+        // ✅ socials
+        'linkedin_url',
+        'teams_url',
+        'whatsapp',
+        'telegram',
+
+        // ✅ json fields
+        'skills_expertise',
+        'technologies_tools',
+        'work_experiences',
+        'emergency_contact',
     ];
 
     protected $hidden = [
@@ -54,19 +71,30 @@ class User extends Authenticatable
     ];
 
     protected $casts = [
-        'email_verified_at' => 'datetime',
-        'password'          => 'hashed',
+        'email_verified_at'   => 'datetime',
+        'password'            => 'hashed',
+
+        // ✅ profile
+        'birthday'            => 'date',
+
+        // ✅ json
+        'skills_expertise'    => 'array',
+        'technologies_tools'  => 'array',
+        'work_experiences'    => 'array',
+        'emergency_contact'   => 'array',
     ];
+
+    
 
     // === RELATIONSHIPS ===
 
-    // ✅ If may `department_id` column ka sa users table
+    // ✅ Single department via department_id
     public function department()
     {
         return $this->belongsTo(\App\Models\Department::class, 'department_id');
     }
 
-    // ✅ Pivot members (department_user)
+    // ✅ Many departments via pivot (department_user)
     public function departments()
     {
         return $this->belongsToMany(\App\Models\Department::class, 'department_user')
@@ -79,22 +107,15 @@ class User extends Authenticatable
         return $this->belongsTo(\App\Models\Team::class, 'team_id');
     }
 
+    // ✅ Supervisor (the one this user reports to)
+    public function reportingTo()
+    {
+        return $this->belongsTo(User::class, 'reporting_to_user_id');
+    }
 
-
+    // ✅ Downlines (users reporting to this user)
     public function downlines()
     {
         return $this->hasMany(User::class, 'reporting_to_user_id');
     }
-
-    public function supervisor()
-{
-    return $this->belongsTo(User::class, 'reporting_to_user_id');
-}
-
-public function reportingTo()
-{
-    return $this->belongsTo(User::class, 'reporting_to_user_id');
-}
-
-
 }

@@ -26,7 +26,7 @@ class AdminUserController extends Controller
                 User::ROLE_PROJECT_MANAGER,
                 User::ROLE_NORMAL_EMPLOYEE,
             ])
-            ->with(['department', 'team', 'supervisor'])
+           ->with(['department', 'team', 'reportingTo'])
             ->orderBy('created_at', 'desc')
             ->get();
 

@@ -25,37 +25,54 @@ class TaskController extends Controller
     {
         $user = Auth::user();
 
-        $activeTasks = Task::with([
+        $allTasks = Task::with([
                 'project',
                 'previousOwner',
                 'reassignedBy',
-                'reopenedBy'
+                'reopenedBy',
+                'items',
             ])
             ->where('assigned_to_id', $user->id)
-            ->whereNotIn('status', ['completed', 'in_review'])
-            ->orderByRaw("FIELD(status,'reassigned','pending','reopened','in_progress')")
             ->orderBy('due_date')
             ->orderByDesc('created_at')
             ->get();
 
+        // ✅ Active = anything NOT completed (uses status_key so kahit "finished" sa DB, magiging completed dito)
+        $activeTasks = $allTasks->reject(fn($t) => $t->status_key === 'completed');
+
+        // ✅ Counts based on canonical status_key
+        $groupCounts = $allTasks->groupBy('status_key')->map->count();
+
+        $taskCounts = (object) [
+            'pending'     => $groupCounts['pending'] ?? 0,
+            'in_progress' => $groupCounts['in_progress'] ?? 0,
+            'in_review'   => $groupCounts['in_review'] ?? 0,
+            'completed'   => $groupCounts['completed'] ?? 0,
+        ];
+
+        // ✅ ADD: Tasks for deadline card (pending + in_progress only, with due_date)
+        $tasks = $allTasks->filter(function($task) {
+            $statusKey = $task->status_key;
+            return in_array($statusKey, ['pending', 'in_progress']) 
+                && !empty($task->due_date);
+        })->values();
+
         $selectedTaskId = $request->query('task_id');
-        $selectedTask   = $activeTasks->firstWhere('id', $selectedTaskId)
-            ?? $activeTasks->first();
 
-        if ($selectedTask) {
-            $selectedTask->load('items');
-            $totalItems     = $selectedTask->items->count();
-            $completedItems = $selectedTask->items->where('is_completed', true)->count();
-        } else {
-            $totalItems = $completedItems = 0;
-        }
+        $selectedTask = $allTasks->firstWhere('id', $selectedTaskId)
+            ?? $activeTasks->first()
+            ?? $allTasks->first();
 
-        $percent = $totalItems > 0
-            ? round(($completedItems / $totalItems) * 100)
-            : 0;
+        $totalItems = $selectedTask ? $selectedTask->items->count() : 0;
+        $completedItems = $selectedTask ? $selectedTask->items->where('is_completed', true)->count() : 0;
+
+        $percent = $totalItems > 0 ? round(($completedItems / $totalItems) * 100) : 0;
 
         return view('dashboards.employee.index', [
             'activeTasks'  => $activeTasks,
+            'allTasks'     => $allTasks,
+            'tasks'        => $tasks, // ✅ FOR DEADLINE CARD
+            'taskCounts'   => $taskCounts,
             'selectedTask' => $selectedTask,
             'summary'      => [
                 'completed_items' => $completedItems,
@@ -65,6 +82,7 @@ class TaskController extends Controller
             ],
         ]);
     }
+
 
     /**
      * TASK DASHBOARD - Card View

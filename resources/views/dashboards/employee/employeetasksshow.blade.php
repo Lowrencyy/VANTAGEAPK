@@ -37,6 +37,23 @@
     $totalItems = $task->items->count();
     $completedItems = $task->items->where('is_completed', true)->count();
     $checklistProgress = $totalItems > 0 ? round(($completedItems / $totalItems) * 100) : 0;
+
+    // ✅ Project display helpers (SAFE fallback)
+    $projectName = $task->project->name ?? ($task->project->title ?? 'N/A');
+    $projectDesc = $task->project->description ?? ($task->project->desc ?? null);
+    $projectIdDisplay = $task->project->code ?? ($task->project->id ?? null);
+
+    // ✅ Reassigned info detection (supports your old schema)
+    $hasReassignInfo = (
+        !empty($task->previous_owner_id) ||
+        !empty($task->reassigned_by_id) ||
+        !empty($task->reassigned_at) ||
+        !empty($task->reassignment_notes)
+    );
+
+    // ✅ timestamps (formatted)
+    $createdAtDisplay = $task->created_at ? $task->created_at->format('M d, Y h:i A') : '—';
+    $updatedAtDisplay = $task->updated_at ? $task->updated_at->format('M d, Y h:i A') : '—';
 @endphp
 
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -262,6 +279,141 @@
         color: #64748b;
         margin-top: 0.5rem;
     }
+
+    /* ================= ✅ ADDED: Project + Details spacing (DESIGN ONLY) ================= */
+    .project-box{
+        background: linear-gradient(135deg, #eff6ff 0%, #eef2ff 100%);
+        border: 2px solid #c7d2fe;
+        border-radius: 14px;
+        padding: 1rem;
+    }
+    .project-name{
+        font-weight: 900;
+        font-size: 1.05rem;
+        color: #0f172a;
+        line-height: 1.25;
+        margin-bottom: .35rem;
+    }
+    .project-desc{
+        font-size: .9rem;
+        color: #475569;
+        line-height: 1.45;
+        margin-bottom: .7rem;
+    }
+    .project-id{
+        display: inline-flex;
+        align-items: center;
+        gap: .5rem;
+        padding: .4rem .7rem;
+        border-radius: 999px;
+        border: 2px solid rgba(15,23,42,.08);
+        background: rgba(255,255,255,.75);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        font-size: .78rem;
+        color: #334155;
+        font-weight: 900;
+    }
+
+    .detail-row{
+        padding: .75rem;
+        border-radius: 14px;
+        border: 2px solid #e2e8f0;
+        background: #f8fafc;
+    }
+    .detail-label{
+        font-size: .72rem;
+        font-weight: 900;
+        color: #64748b;
+        text-transform: uppercase;
+        letter-spacing: .08em;
+        margin-bottom: .25rem;
+    }
+    .detail-value{
+        display:flex;
+        align-items:center;
+        gap:.55rem;
+        color:#0f172a;
+        font-weight: 900;
+        font-size: .95rem;
+    }
+
+    .reassigned-row{
+        border-color: #c7d2fe;
+        background: linear-gradient(135deg, #eef2ff 0%, #ffffff 100%);
+    }
+    .reassigned-note{
+        margin-top: .35rem;
+        font-size: .85rem;
+        color:#475569;
+        line-height: 1.35;
+        font-weight: 700;
+    }
+
+    /* ================= ✅ BIG CHECK CONFIRM MODAL (YOUR STYLE) ================= */
+    .big-check-modal{
+        --c1:#22c55e;
+        --c2:#16a34a;
+        --ring: rgba(34,197,94,.35);
+    }
+    .big-check-modal .badge{
+        position:relative;
+        width: 84px;
+        height: 84px;
+        border-radius: 999px;
+        display:grid;
+        place-items:center;
+        flex-shrink:0;
+    }
+    .big-check-modal .badge::before{
+        content:"";
+        position:absolute;
+        inset:-18px;
+        border-radius: 999px;
+        background: radial-gradient(circle, var(--ring), transparent 60%);
+        filter: blur(2px);
+        opacity:.9;
+        animation: cglow .35s ease-out both;
+    }
+    .big-check-modal .check{
+        width:100%;
+        height:100%;
+        filter: drop-shadow(0 10px 25px rgba(0,0,0,.25));
+        animation: cpop .25s ease-out .25s both;
+    }
+    .big-check-modal .circle,
+    .big-check-modal .tick{
+        fill:none;
+        stroke-linecap:round;
+        stroke-linejoin:round;
+        stroke: url(#confirmGrad);
+    }
+    .big-check-modal .circle{
+        stroke-width: 10;
+        stroke-dasharray: 360;
+        stroke-dashoffset: 360;
+        animation: cdrawCircle .45s ease-out both;
+    }
+    .big-check-modal .tick{
+        stroke-width: 12;
+        stroke-dasharray: 100;
+        stroke-dashoffset: 100;
+        animation: cdrawTick .3s ease-out .25s both;
+    }
+    @keyframes cdrawCircle{ to{ stroke-dashoffset: 0; } }
+    @keyframes cdrawTick{ to{ stroke-dashoffset: 0; } }
+    @keyframes cpop{ 0%{transform:scale(.92)} 60%{transform:scale(1.06)} 100%{transform:scale(1)} }
+    @keyframes cglow{ from{transform:scale(.9);opacity:0} to{transform:scale(1);opacity:.9} }
+
+    /* confirm ok button (gradient by css vars) */
+    .big-check-modal .modal-btn-confirm{
+        background: linear-gradient(135deg, var(--c1), var(--c2));
+        color:#fff;
+    }
+    .big-check-modal .modal-btn-confirm:disabled{
+        opacity:.7;
+        cursor:not-allowed;
+        filter:none;
+    }
 </style>
 
 <main class="p-6 max-w-6xl mx-auto">
@@ -380,9 +532,10 @@
                             @endphp
 
                             <div class="checklist-item {{ $item->is_completed ? 'completed' : '' }} {{ $itemDisabled ? 'disabled' : '' }}"
-                                 data-item-id="{{ $item->id }}">
+                                 data-item-id="{{ $item->id }}"
+                                 data-item-title="{{ e($item->title ?? '') }}">
                                 <div class="checklist-checkbox {{ $itemDisabled ? 'disabled' : '' }}"
-                                     onclick="{{ !$itemDisabled ? 'toggleChecklistItem(' . $item->id . ')' : 'return false;' }}">
+                                     onclick="{{ !$itemDisabled ? 'confirmChecklistToggle(' . $item->id . ')' : 'return false;' }}">
                                     @if($item->is_completed)
                                         <i class="fas fa-check text-white text-sm"></i>
                                     @endif
@@ -403,24 +556,40 @@
         </div>
 
         <div class="space-y-6">
+            {{-- ✅ PROJECT CARD --}}
             <div class="info-card">
                 <div class="section-header">
                     <div class="section-icon bg-blue-100 text-blue-600">
                         <i class="fas fa-folder"></i>
                     </div>
                     <h3 class="text-lg font-bold text-slate-800">Project</h3>
-                 
                 </div>
-                <div class="bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg p-4">
-                    <p class="font-bold text-slate-800 text-lg mb-1">
-                        {{ $task->title ?? 'N/A' }}
-                    </p>
-                    @if(isset($task->project->code))
-                        <p class="text-xs text-slate-600 font-mono">{{ $task->project->code }}</p>
+
+                <div class="project-box">
+                    <div class="project-name">
+                        {{ $projectName }}
+                    </div>
+
+                    @if($projectDesc)
+                        <div class="project-desc">
+                            {{ $projectDesc }}
+                        </div>
+                    @else
+                        <div class="project-desc" style="opacity:.85;">
+                            No project description.
+                        </div>
+                    @endif
+
+                    @if($projectIdDisplay)
+                        <div class="project-id">
+                            <i class="fas fa-hashtag" style="opacity:.85;"></i>
+                            Project ID: {{ $projectIdDisplay }}
+                        </div>
                     @endif
                 </div>
             </div>
 
+            {{-- ✅ DETAILS CARD --}}
             <div class="info-card">
                 <div class="section-header">
                     <div class="section-icon bg-amber-100 text-amber-600">
@@ -429,36 +598,54 @@
                     <h3 class="text-lg font-bold text-slate-800">Details</h3>
                 </div>
 
-                <div class="space-y-4">
+                <div class="space-y-3">
                     @if($task->due_date)
-                        <div>
-                            <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Due Date</label>
-                            <div class="flex items-center gap-2 mt-1">
+                        <div class="detail-row">
+                            <div class="detail-label">Due Date</div>
+                            <div class="detail-value">
                                 <i class="fas fa-calendar text-amber-600"></i>
-                                <span class="text-slate-800 font-semibold">
-                                    {{ \Carbon\Carbon::parse($task->due_date)->format('F d, Y') }}
-                                </span>
+                                <span>{{ \Carbon\Carbon::parse($task->due_date)->format('F d, Y') }}</span>
                             </div>
                         </div>
                     @endif
 
-                    <div>
-                        <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Created</label>
-                        <div class="flex items-center gap-2 mt-1">
+                    <div class="detail-row">
+                        <div class="detail-label">Created</div>
+                        <div class="detail-value" style="font-weight:800;">
                             <i class="fas fa-clock text-slate-400"></i>
-                            <span class="text-slate-800 font-medium">
-                                {{ $task->created_at->format('M d, Y h:i A') }}
-                            </span>
+                            <span>{{ $createdAtDisplay }}</span>
                         </div>
                     </div>
 
-                    <div>
-                        <label class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Last Updated</label>
-                        <div class="flex items-center gap-2 mt-1">
-                            <i class="fas fa-sync text-slate-400"></i>
-                            <span class="text-slate-800 font-medium">
-                                {{ $task->updated_at->diffForHumans() }}
+                    <div class="detail-row reassigned-row">
+                        <div class="detail-label">Reassigned</div>
+                        <div class="detail-value">
+                            <i class="fas fa-exchange-alt text-indigo-600"></i>
+                            <span>
+                                {{ $hasReassignInfo ? 'Yes — Reassigned' : 'No' }}
                             </span>
+                        </div>
+
+                        @if($hasReassignInfo)
+                            <div class="reassigned-note">
+                                @if(!empty($task->reassigned_at))
+                                    <div>📌 Reassigned at: <strong>{{ \Carbon\Carbon::parse($task->reassigned_at)->format('M d, Y h:i A') }}</strong></div>
+                                @endif
+
+                                @if(!empty($task->reassignment_notes))
+                                    <div style="margin-top:.35rem;">
+                                        📝 Note: {{ $task->reassignment_notes }}
+                                    </div>
+                                @endif
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="detail-row">
+                        <div class="detail-label">Last Updated</div>
+                        <div class="detail-value" style="font-weight:800;">
+                            <i class="fas fa-sync text-slate-400"></i>
+                            <span>{{ $updatedAtDisplay }}</span>
                         </div>
                     </div>
                 </div>
@@ -553,6 +740,51 @@
     </div>
 </div>
 
+<!-- ✅ REUSABLE CONFIRM MODAL (CHECKLIST CONFIRM) -->
+<div id="confirmModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+  <div class="modal-card big-check-modal">
+    <div class="modal-header" style="align-items:center;">
+      <!-- Big animated badge -->
+      <div class="badge" aria-label="Confirm">
+        <svg class="check" viewBox="0 0 120 120" role="img" aria-hidden="true">
+          <defs>
+            <linearGradient id="confirmGrad" x1="20" y1="20" x2="100" y2="100" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stop-color="var(--c1)"></stop>
+              <stop offset="1" stop-color="var(--c2)"></stop>
+            </linearGradient>
+          </defs>
+          <circle class="circle" cx="60" cy="60" r="50"></circle>
+          <path class="tick" d="M34 62 L52 80 L88 42"></path>
+        </svg>
+      </div>
+
+      <div class="flex-1">
+        <div id="confirmModalTitle" class="modal-title">Confirm?</div>
+        <div id="confirmModalNote" class="modal-note"></div>
+      </div>
+
+      <button class="modal-btn modal-btn-secondary" style="padding:0.5rem 0.75rem;" onclick="closeConfirmModal()">
+        ✕
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <p id="confirmModalMessage" class="mt-1"></p>
+      <p id="confirmModalError" class="mt-3" style="display:none; color:#b91c1c; font-weight:800;"></p>
+    </div>
+
+    <div class="modal-actions">
+      <button class="modal-btn modal-btn-secondary" onclick="closeConfirmModal()" id="confirmCancelBtn">
+        Cancel
+      </button>
+
+      <button class="modal-btn modal-btn-confirm" id="confirmOkBtn">
+        <span id="confirmOkText">Confirm</span>
+      </button>
+    </div>
+  </div>
+</div>
+
 <script>
     // ===== Accept Modal =====
     function openAcceptModal(e) {
@@ -580,6 +812,95 @@
         document.body.style.overflow = '';
     }
 
+    /* ================= ✅ REUSABLE CONFIRM MODAL JS ================= */
+    let __confirmOnOk = null;
+
+    function setConfirmTheme(theme='success'){
+        const card = document.querySelector('#confirmModal .big-check-modal');
+        if(!card) return;
+
+        const themes = {
+            success: { c1:'#22c55e', c2:'#16a34a', ring:'rgba(34,197,94,.35)' },
+            warning: { c1:'#f97316', c2:'#ea580c', ring:'rgba(249,115,22,.35)' },
+            danger:  { c1:'#ef4444', c2:'#dc2626', ring:'rgba(239,68,68,.35)' },
+            info:    { c1:'#3b82f6', c2:'#2563eb', ring:'rgba(59,130,246,.28)' },
+            purple:  { c1:'#8b5cf6', c2:'#6d28d9', ring:'rgba(139,92,246,.30)' },
+        };
+        const t = themes[theme] || themes.success;
+
+        card.style.setProperty('--c1', t.c1);
+        card.style.setProperty('--c2', t.c2);
+        card.style.setProperty('--ring', t.ring);
+    }
+
+    function openConfirmModal({ theme='success', title='Confirm?', message='', note='', okText='Confirm', onOk=null } = {}) {
+        setConfirmTheme(theme);
+
+        document.getElementById('confirmModalTitle').textContent = title;
+        document.getElementById('confirmModalMessage').innerHTML = message;
+        document.getElementById('confirmModalNote').textContent = note;
+        document.getElementById('confirmOkText').textContent = okText;
+
+        const err = document.getElementById('confirmModalError');
+        err.style.display = 'none';
+        err.textContent = '';
+
+        __confirmOnOk = onOk;
+
+        // re-trigger badge animation
+        const badge = document.querySelector('#confirmModal .badge');
+        if (badge) {
+            badge.classList.remove('badge');
+            void badge.offsetWidth;
+            badge.classList.add('badge');
+        }
+
+        document.getElementById('confirmModal').classList.add('show');
+        document.body.style.overflow = 'hidden';
+
+        document.getElementById('confirmOkBtn').onclick = async () => {
+            try{
+                if (typeof __confirmOnOk === 'function') await __confirmOnOk();
+                closeConfirmModal();
+            }catch(e){
+                err.textContent = e?.message || 'Something went wrong.';
+                err.style.display = 'block';
+            }
+        };
+    }
+
+    function closeConfirmModal(){
+        document.getElementById('confirmModal').classList.remove('show');
+        document.body.style.overflow = '';
+        __confirmOnOk = null;
+    }
+
+    function escapeHtml(str){
+        return String(str || '')
+            .replaceAll('&','&amp;')
+            .replaceAll('<','&lt;')
+            .replaceAll('>','&gt;')
+            .replaceAll('"','&quot;')
+            .replaceAll("'","&#039;");
+    }
+
+    // ✅ called when user clicks checkbox
+    function confirmChecklistToggle(itemId){
+        const itemEl = document.querySelector(`[data-item-id="${itemId}"]`);
+        const title = itemEl?.dataset?.itemTitle || '';
+
+        openConfirmModal({
+            theme: 'success',
+            title: 'You already finished this task?',
+            message: title
+                ? `Mark this item as completed: <strong>${escapeHtml(title)}</strong>?`
+                : `You already finished this task?`,
+            note: 'Once confirmed, this item will be marked done and cannot be unchecked.',
+            okText: 'Yes, Mark Done',
+            onOk: () => toggleChecklistItem(itemId)
+        });
+    }
+
     // Close modals when clicking overlay
     document.addEventListener('click', function(e) {
         const acceptOverlay = document.getElementById('acceptModal');
@@ -587,6 +908,9 @@
 
         const finishOverlay = document.getElementById('finishModal');
         if (finishOverlay.classList.contains('show') && e.target === finishOverlay) closeFinishModal();
+
+        const confirmOverlay = document.getElementById('confirmModal');
+        if (confirmOverlay.classList.contains('show') && e.target === confirmOverlay) closeConfirmModal();
     });
 
     // ESC close
@@ -594,6 +918,7 @@
         if (e.key === 'Escape') {
             closeAcceptModal();
             closeFinishModal();
+            closeConfirmModal();
         }
     });
 
@@ -648,7 +973,7 @@
         });
     }
 
-    // ✅ Finish task (AJAX) -> should set status to in_review in your controller
+    // ✅ Finish task (AJAX)
     function finishTask(e) {
         if (e) e.preventDefault();
 
@@ -684,7 +1009,7 @@
         })
         .then((data) => {
             if (data && data.success) {
-                location.reload(); // should show "Waiting for Review"
+                location.reload();
                 return;
             }
             throw (data || { message: 'Failed to finish task' });
@@ -729,7 +1054,6 @@
                 return;
             }
 
-            // ✅ once completed: lock it (no uncheck)
             const textSpan = itemElement.querySelector('span');
             if (data.is_completed) {
                 itemElement.classList.add('completed', 'disabled');
